@@ -816,11 +816,11 @@
         <!-- Module Filter & Practice Mode Toggle -->
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" data-filter="all" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">Tất cả</button>
+            <button type="button" data-filter="all" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white">Tất cả</button>
             <button type="button" data-filter="fulltest" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">Full Test</button>
             <button type="button" data-filter="listening" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">Listening</button>
             <button type="button" data-filter="reading" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">Reading</button>
-            <button type="button" data-filter="writing" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white">Writing</button>
+            <button type="button" data-filter="writing" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">Writing</button>
             <button type="button" data-filter="speaking" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">Speaking</button>
           </div>
           <div class="flex items-center gap-2">
@@ -8076,16 +8076,21 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
   }
 
   function parseRawInput(rawText, fallbackTitle = 'Đề thi nạp từ tệp') {
-    const trimmed = (rawText || '').trim();
+    const trimmed = (rawText || '').replace(/^\uFEFF/, '').replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
     if (!trimmed) { showToast('Vui lòng chọn tệp hoặc dán nội dung.', 'error'); return; }
 
-    if (trimmed.startsWith('{')) {
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
       try {
-        const parsed = JSON.parse(trimmed);
+        const rawParsed = JSON.parse(trimmed);
+        const parsed = Array.isArray(rawParsed) ? rawParsed[0] : rawParsed;
+        if (parsed && (parsed.listening || parsed.reading || parsed.writing) && !Array.isArray(parsed.parts)) {
+          showToast('Đây là file Full Test - hãy chọn tab "Full Test" ở trên để nạp trọn bộ!', 'info');
+          return;
+        }
         if (parsed && Array.isArray(parsed.parts) && parsed.parts.length > 0) {
           parsed.id = parsed.id || ('custom-' + Date.now());
           parsed.isBuiltin = false;
-          parsed.module = parsed.module || state.importSkill;
+          parsed.module = parsed.module || state.importSkill || 'reading';
           const srcInpVal = (document.getElementById('imp-file-source')?.value || '').trim();
           if (srcInpVal) parsed.source = srcInpVal;
           parsed.durationMinutes = parsed.durationMinutes || (parsed.module === 'listening' ? 32 : 60);
@@ -8093,7 +8098,12 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
           showImportPreview(parsed);
           return;
         }
-      } catch (e) {}
+        showToast('File JSON thiếu mảng "parts" hợp lệ. Hãy kiểm tra lại định dạng mẫu .JSON.', 'error');
+        return;
+      } catch (e) {
+        showToast('Lỗi cú pháp JSON: ' + (e.message || 'File JSON không hợp lệ'), 'error');
+        return;
+      }
     }
 
     const moduleType = state.importSkill;
@@ -8204,14 +8214,26 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
 
   function saveImportedTest(startNow) {
     if (!state.importedDraft) return;
-    const custom = safeGet(STORAGE_KEYS.TESTS, []);
-    custom.unshift(state.importedDraft);
-    safeSet(STORAGE_KEYS.TESTS, custom);
-    reloadStateTests();
-    renderLibrary();
     const target = state.importedDraft;
+    const custom = safeGet(STORAGE_KEYS.TESTS, []);
+    const list = Array.isArray(custom) ? custom : [];
+    list.unshift(target);
+    const savedOk = safeSet(STORAGE_KEYS.TESTS, list);
+    if (!savedOk) {
+      showToast('Không thể lưu đề (bộ nhớ trình duyệt đầy). Hãy xóa bớt đề cũ hoặc kết nối Cloudflare R2 cho ảnh/audio.', 'error');
+      return;
+    }
+    reloadStateTests();
+    state.filter = 'all';
+    document.querySelectorAll('.filter-chip').forEach(c => {
+      c.className = c.dataset.filter === 'all'
+        ? 'filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white'
+        : 'filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50';
+    });
+    renderLibrary(true);
     state.importedDraft = null;
     document.getElementById('import-preview-card').classList.add('hidden');
+    showToast(`Đã lưu đề "${target.title}" vào Kho đề thi!`, 'success');
     if (startNow) startExam(target.id);
     else switchHubTab('library');
   }
@@ -8777,7 +8799,8 @@ ${essay}`;
     // File Importer
     const dropzone = document.getElementById('dropzone');
     const fileInput = document.getElementById('file-input');
-    dropzone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('click', e => e.stopPropagation());
+    dropzone.addEventListener('click', e => { if (e.target !== fileInput) fileInput.click(); });
     dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('border-blue-500'); });
     dropzone.addEventListener('dragleave', () => dropzone.classList.remove('border-blue-500'));
     dropzone.addEventListener('drop', e => { e.preventDefault(); dropzone.classList.remove('border-blue-500'); if (e.dataTransfer.files[0]) handleFileUpload(e.dataTransfer.files[0]); });
@@ -8836,7 +8859,8 @@ ${essay}`;
 
     const ftDz = document.getElementById('ft-dropzone');
     const ftFi = document.getElementById('ft-file-input');
-    ftDz.addEventListener('click', () => ftFi.click());
+    ftFi.addEventListener('click', e => e.stopPropagation());
+    ftDz.addEventListener('click', e => { if (e.target !== ftFi) ftFi.click(); });
     ftDz.addEventListener('dragover', e => { e.preventDefault(); ftDz.classList.add('border-blue-500'); });
     ftDz.addEventListener('dragleave', () => ftDz.classList.remove('border-blue-500'));
     ftDz.addEventListener('drop', e => { e.preventDefault(); ftDz.classList.remove('border-blue-500'); if (e.dataTransfer.files[0]) handleFullTestFileUpload(e.dataTransfer.files[0]); });
@@ -8878,7 +8902,8 @@ ${essay}`;
 
     const wrDz = document.getElementById('wr-dropzone');
     const wrFi = document.getElementById('wr-file-input');
-    wrDz.addEventListener('click', () => wrFi.click());
+    wrFi.addEventListener('click', e => e.stopPropagation());
+    wrDz.addEventListener('click', e => { if (e.target !== wrFi) wrFi.click(); });
     wrDz.addEventListener('dragover', e => { e.preventDefault(); wrDz.classList.add('border-blue-500'); });
     wrDz.addEventListener('dragleave', () => wrDz.classList.remove('border-blue-500'));
     wrDz.addEventListener('drop', e => { e.preventDefault(); wrDz.classList.remove('border-blue-500'); if (e.dataTransfer.files[0]) handleWritingFileUpload(e.dataTransfer.files[0]); });
@@ -8886,7 +8911,8 @@ ${essay}`;
 
     const spDz = document.getElementById('sp-dropzone');
     const spFi = document.getElementById('sp-file-input');
-    spDz.addEventListener('click', () => spFi.click());
+    spFi.addEventListener('click', e => e.stopPropagation());
+    spDz.addEventListener('click', e => { if (e.target !== spFi) spFi.click(); });
     spDz.addEventListener('dragover', e => { e.preventDefault(); spDz.classList.add('border-blue-500'); });
     spDz.addEventListener('dragleave', () => spDz.classList.remove('border-blue-500'));
     spDz.addEventListener('drop', e => { e.preventDefault(); spDz.classList.remove('border-blue-500'); if (e.dataTransfer.files[0]) handleSpeakingFileUpload(e.dataTransfer.files[0]); });
