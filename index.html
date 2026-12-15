@@ -813,6 +813,8 @@
       <section id="hub-tab-library" class="space-y-5">
         <!-- STUDENT HOME ASSIGNMENTS BANNER -->
         <div id="student-home-assignments" class="space-y-2.5 hidden"></div>
+        <!-- STREAK, WEEKLY GOAL & STRICT MODE BAR -->
+        <div id="lib-streak-goal-bar" class="bg-white rounded-xl border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs"></div>
         <!-- Module Filter & Practice Mode Toggle -->
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
@@ -1287,6 +1289,9 @@ What are the drawbacks of mass tourism?"></textarea>
           </div>
         </div>
 
+        <!-- Cumulative Question-Type Weakness Map -->
+        <div id="history-weakness-radar" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3"></div>
+
         <!-- Per-Skill History Tabs -->
         <div class="flex items-center gap-2 border-b border-slate-200 pb-2">
           <button type="button" data-hist-skill="listening" class="hist-skill-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">Listening</button>
@@ -1527,9 +1532,11 @@ What are the drawbacks of mass tourism?"></textarea>
 
       <!-- Right Inspera Icon Bar -->
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <span id="exam-strict-badge" class="hidden px-2 py-0.5 rounded bg-red-100 text-red-800 border border-red-200 text-[11px] font-bold">Strict: 0 chuyển tab</span>
         <span id="exam-saved-status" class="hidden sm:inline text-xs exam-theme-muted">Saved</span>
 
-        <!-- Transcript button (Listening Review Mode) -->
+        <!-- Transcript & Intensive Re-practice buttons (Listening Review Mode) -->
+        <button type="button" id="btn-exam-listening-repractice" class="hidden px-2.5 py-1 rounded border border-purple-500 bg-purple-50 text-purple-800 text-xs font-semibold hover:bg-purple-100">Luyện lại Listening</button>
         <button type="button" id="btn-toggle-transcript" class="hidden px-2.5 py-1 rounded border border-emerald-500 bg-emerald-50 text-emerald-800 text-xs font-semibold hover:bg-emerald-100">Transcript</button>
 
         <!-- View Summary button (Review Mode) -->
@@ -1580,7 +1587,11 @@ What are the drawbacks of mass tourism?"></textarea>
         <select id="tts-rate-select" class="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white text-slate-900">
           <option value="0.85">0.85x (Chậm)</option>
           <option value="1" selected="">1.0x (Chuẩn thi)</option>
-          <option value="1.15">1.15x (Nhanh)</option>
+          <option value="1.15">1.15x</option>
+          <option value="1.25">1.25x</option>
+          <option value="1.5">1.5x</option>
+          <option value="1.75">1.75x</option>
+          <option value="2">2.0x (Tối đa)</option>
         </select>
       </div>
     </div>
@@ -1598,16 +1609,46 @@ What are the drawbacks of mass tourism?"></textarea>
           <div id="part-banner-title" class="text-sm font-semibold">Part 1</div>
           <div id="part-banner-sub" class="text-xs exam-theme-muted mt-0.5">You should spend about 20 minutes on this task. Write at least 150 words.</div>
         </div>
-        <!-- Continuous Non-Seekable Listening Audio Indicator -->
-        <div id="listening-audio-bar" class="hidden flex items-center gap-3 text-xs">
+        <!-- Listening Audio Bar (Strict in Full/Exam Mode, Practice Controls in Practice/Review) -->
+        <div id="listening-audio-bar" class="hidden flex flex-wrap items-center gap-2.5 text-xs">
           <span class="inline-flex items-center gap-1.5 font-semibold text-slate-800">
             <span id="audio-live-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span id="audio-status-text">Audio đang phát...</span>
           </span>
-          <label class="flex items-center gap-1.5 exam-theme-muted">
-            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217z"></path></svg>
-            <input type="range" id="audio-volume-slider" min="0" max="1" step="0.05" value="1" class="w-20 accent-slate-900" title="Âm lượng">
-          </label>
+          <div id="audio-practice-controls" class="inline-flex items-center gap-1 bg-white/90 border border-slate-300 rounded-lg px-1.5 py-0.5 shadow-2xs">
+            <button type="button" id="btn-audio-rewind-5" class="relative w-7 h-7 rounded-md hover:bg-slate-100 text-slate-800 flex items-center justify-center transition" title="Tua lại 5 giây" aria-label="Tua lại 5 giây">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"></path></svg>
+              <span class="absolute text-[8px] font-extrabold leading-none mt-0.5">5</span>
+            </button>
+            <button type="button" id="btn-audio-play-pause" class="w-7 h-7 rounded-md bg-slate-900 hover:bg-blue-700 text-white flex items-center justify-center transition" title="Tạm dừng / Phát tiếp" aria-label="Tạm dừng hoặc phát tiếp">
+              <svg id="audio-icon-pause" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"></path></svg>
+              <svg id="audio-icon-play" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
+            </button>
+            <button type="button" id="btn-audio-forward-5" class="relative w-7 h-7 rounded-md hover:bg-slate-100 text-slate-800 flex items-center justify-center transition" title="Tua tới 5 giây" aria-label="Tua tới 5 giây">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 1 1-3-6.7L21 8m0-5v5h-5"></path></svg>
+              <span class="absolute text-[8px] font-extrabold leading-none mt-0.5">5</span>
+            </button>
+            <div class="w-px h-4 bg-slate-200 mx-0.5"></div>
+            <select id="audio-inline-speed" class="rounded bg-transparent px-1 py-0.5 text-[11px] font-bold text-slate-800 focus:outline-none cursor-pointer" title="Tốc độ phát">
+              <option value="0.85">0.85x</option>
+              <option value="1" selected>1.0x</option>
+              <option value="1.15">1.15x</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+              <option value="1.75">1.75x</option>
+              <option value="2">2.0x</option>
+            </select>
+          </div>
+          <div class="inline-flex items-center gap-1 bg-white/90 border border-slate-300 rounded-lg px-2 py-0.5 shadow-2xs">
+            <button type="button" id="btn-audio-mute" class="w-6 h-6 rounded hover:bg-slate-100 text-slate-700 flex items-center justify-center transition" title="Tắt / Bật tiếng" aria-label="Tắt hoặc bật tiếng">
+              <svg id="audio-icon-vol-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"></path></svg>
+              <svg id="audio-icon-vol-off" class="w-4 h-4 hidden text-red-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"></path></svg>
+            </button>
+            <button type="button" id="btn-audio-vol-down" class="w-5 h-5 rounded hover:bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center" title="Giảm âm lượng">-</button>
+            <input type="range" id="audio-volume-slider" min="0" max="1" step="0.05" value="1" class="w-16 sm:w-20 accent-slate-900 cursor-pointer" title="Âm lượng">
+            <button type="button" id="btn-audio-vol-up" class="w-5 h-5 rounded hover:bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center" title="Tăng âm lượng">+</button>
+            <span id="audio-vol-pct" class="text-[10px] font-bold text-slate-600 tabular-nums w-7 text-right">100%</span>
+          </div>
           <audio id="custom-audio-el" class="hidden"></audio>
         </div>
       </div>
@@ -1731,7 +1772,8 @@ What are the drawbacks of mass tourism?"></textarea>
           <span class="w-8 h-8 rounded-lg bg-slate-900 text-white font-bold text-sm flex items-center justify-center">LI</span>
           <span class="font-bold text-slate-900 text-base tracking-tight">Kết quả bài thi</span>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-results-listening-repractice" class="hidden px-3.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold transition">Luyện lại Listening</button>
           <button type="button" id="btn-results-goto-review" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">Xem đáp án &amp; Giải thích</button>
           <button type="button" id="btn-results-retake" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">Làm lại</button>
           <button type="button" id="btn-results-home" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Kho đề thi</button>
@@ -1788,6 +1830,110 @@ What are the drawbacks of mass tourism?"></textarea>
   <!-- =========================================================
        MODALS: RESULTS, CONFIRM, NOTE, DICTIONARY
        ========================================================= -->
+  <!-- LISTENING RE-PRACTICE MODAL (1: READ-ALONG SYNCED TRANSCRIPT, 2: 1-WORD CLOZE) -->
+  <div id="modal-listening-practice" class="hidden fixed inset-0 z-[96] bg-slate-900/75 flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[94vh] flex flex-col overflow-hidden">
+      <!-- Header -->
+      <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50 shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-extrabold uppercase">Listening Practice</span>
+            <h2 id="lp-modal-title" class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Luyện lại Listening</h2>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-0.5">Bấm vào từng câu để nghe lại - Double-click từ bất kỳ để lưu vào LexiIELTS</p>
+        </div>
+        <button type="button" id="btn-close-lp-modal" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 hover:text-slate-900 font-bold text-lg flex items-center justify-center">&times;</button>
+      </div>
+
+      <!-- Mode Switcher & Part Tabs -->
+      <div class="px-5 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5 bg-white shrink-0">
+        <div class="inline-flex rounded-lg border border-slate-300 bg-slate-100 p-0.5 text-xs font-bold">
+          <button type="button" data-lp-mode="readalong" class="lp-mode-btn px-3 py-1.5 rounded-md bg-slate-900 text-white transition">1. Vừa nghe vừa đọc transcript</button>
+          <button type="button" data-lp-mode="cloze" class="lp-mode-btn px-3 py-1.5 rounded-md text-slate-700 hover:bg-white transition">2. Nghe điền đục lỗ (1 từ)</button>
+        </div>
+        <div id="lp-part-tabs" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
+
+      <!-- Sticky Audio Player Bar -->
+      <div class="px-5 py-2.5 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2.5 shrink-0 text-xs">
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="lp-btn-rew5" class="relative w-8 h-8 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 flex items-center justify-center transition" title="Tua lại 5 giây">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"></path></svg>
+            <span class="absolute text-[8px] font-extrabold leading-none mt-0.5">5</span>
+          </button>
+          <button type="button" id="lp-btn-play" class="w-9 h-8 rounded-lg bg-slate-900 hover:bg-blue-700 text-white flex items-center justify-center transition" title="Phát / Tạm dừng">
+            <svg id="lp-icon-play" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
+            <svg id="lp-icon-pause" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"></path></svg>
+          </button>
+          <button type="button" id="lp-btn-fwd5" class="relative w-8 h-8 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 flex items-center justify-center transition" title="Tua tới 5 giây">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 1 1-3-6.7L21 8m0-5v5h-5"></path></svg>
+            <span class="absolute text-[8px] font-extrabold leading-none mt-0.5">5</span>
+          </button>
+          <select id="lp-speed-select" class="h-8 rounded-lg border border-slate-300 bg-white px-2 text-xs font-bold text-slate-800 cursor-pointer" title="Tốc độ phát">
+            <option value="0.85">0.85x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.15">1.15x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+            <option value="1.75">1.75x</option>
+            <option value="2">2.0x</option>
+          </select>
+        </div>
+
+        <div id="lp-seek-wrap" class="flex-1 min-w-[160px] flex items-center gap-2">
+          <span id="lp-time-cur" class="font-mono text-[11px] font-semibold text-slate-600 tabular-nums">00:00</span>
+          <input type="range" id="lp-seek-bar" min="0" max="100" step="0.5" value="0" class="flex-1 accent-slate-900 cursor-pointer" />
+          <span id="lp-time-dur" class="font-mono text-[11px] font-semibold text-slate-500 tabular-nums">00:00</span>
+        </div>
+
+        <div class="inline-flex items-center gap-1 bg-white border border-slate-300 rounded-lg px-2 py-1">
+          <button type="button" id="lp-btn-mute" class="w-5 h-5 text-slate-700 hover:text-slate-900 flex items-center justify-center" title="Tắt / Bật tiếng">
+            <svg id="lp-vol-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07"></path></svg>
+            <svg id="lp-vol-off" class="w-4 h-4 hidden text-red-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"></path></svg>
+          </button>
+          <input type="range" id="lp-vol-slider" min="0" max="1" step="0.05" value="1" class="w-16 accent-slate-900 cursor-pointer" title="Âm lượng" />
+          <span id="lp-vol-pct" class="text-[10px] font-bold text-slate-600 tabular-nums w-7 text-right">100%</span>
+        </div>
+        <audio id="lp-audio-el" class="hidden"></audio>
+      </div>
+
+      <!-- Mode-Specific Toolbar -->
+      <div id="lp-mode-toolbar" class="px-5 py-2 border-b border-slate-100 bg-white flex flex-wrap items-center justify-between gap-2 text-xs shrink-0"></div>
+
+      <!-- Transcript / Cloze Body -->
+      <div id="lp-transcript-area" class="flex-1 overflow-y-auto custom-scroll px-5 py-4 space-y-3 bg-white text-sm leading-relaxed"></div>
+    </div>
+  </div>
+
+  <!-- 1-PAGE STUDENT PROGRESS REPORT MODAL (TEACHER) -->
+  <div id="modal-student-report" class="hidden fixed inset-0 z-[95] bg-slate-900/70 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto custom-scroll p-6 space-y-5">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-3.5">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Báo cáo tiến độ học viên (1 trang)</span>
+          <h2 id="stu-rep-name" class="text-lg font-extrabold text-slate-900 mt-0.5">Học viên</h2>
+          <div id="stu-rep-meta" class="text-xs text-slate-500 mt-0.5"></div>
+        </div>
+        <button type="button" id="btn-close-stu-report" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+      </div>
+      <div id="stu-rep-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+      <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-2">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-600">Biểu đồ Band theo thời gian</div>
+        <div class="relative h-48 w-full"><canvas id="stu-report-chart"></canvas></div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-700">3 dạng câu hỏi yếu nhất</div>
+          <div id="stu-rep-weak-types" class="space-y-2 text-xs"></div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-700">Bài tập còn thiếu / quá hạn</div>
+          <div id="stu-rep-missing-assign" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-results" class="hidden fixed inset-0 z-[80] bg-slate-900/70 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto custom-scroll p-6 space-y-5">
       <div class="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
@@ -3513,8 +3659,14 @@ You should say:
     libType: 'all',
     libTopic: 'all',
     libPart: 'all',
+    libStatus: 'all',
     historySkill: 'listening',
     progressChart: null,
+    stuReportChart: null,
+    strictExamMode: false,
+    tabSwitches: 0,
+    partSeconds: {},
+    speakingFlowMode: false,
     fullTestMode: false,
     fullTestSession: { listening: null, reading: null, writing: null },
     audioQueueActive: false,
@@ -3554,6 +3706,1174 @@ You should say:
     speakingRecStartMs: 0,
     speakingRecordings: {}
   };
+
+  function normalizeDedupStr(val) {
+    return String(val || '')
+      .toLowerCase()
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/[^a-z0-9\u00c0-\u024f\u1e00-\u1eff]+/g, ' ')
+      .trim();
+  }
+
+  function getPartContentFingerprint(part, mod) {
+    if (!part || typeof part !== 'object') return '';
+    const bits = [];
+    if (mod === 'reading') {
+      if (part.passageTitle || part.title) bits.push(normalizeDedupStr(part.passageTitle || part.title).slice(0, 120));
+      const pText = Array.isArray(part.paragraphs)
+        ? part.paragraphs.map(p => (typeof p === 'string' ? p : (p.text || p.content || ''))).join(' ')
+        : (part.passageText || part.passage || part.content || '');
+      if (pText) bits.push(normalizeDedupStr(pText).slice(0, 220));
+      const qs = getPartQuestions(part).slice(0, 6).map(q => normalizeDedupStr(`${q.prompt || ''} ${q.answer || ''}`).slice(0, 60)).filter(Boolean);
+      if (qs.length) bits.push(qs.join('|'));
+    } else if (mod === 'listening') {
+      const b0 = Array.isArray(part.blocks) && part.blocks[0] ? part.blocks[0] : null;
+      const t = part.title || part.notesTitle || part.tableTitle || (b0 && (b0.tableTitle || b0.notesTitle)) || '';
+      if (t) bits.push(normalizeDedupStr(t).slice(0, 120));
+      const qs = getPartQuestions(part).slice(0, 8).map(q => normalizeDedupStr(`${q.prompt || ''} ${q.answer || ''}`).slice(0, 60)).filter(Boolean);
+      if (qs.length) bits.push(qs.join('|'));
+      if (part.script || part.transcript) bits.push(normalizeDedupStr(part.script || part.transcript).slice(0, 180));
+    } else if (mod === 'writing') {
+      const isT2 = part.taskNum === 2 || part.id === 'wt2' || /\b2\b/.test(part.label || '') || (part.minWords && part.minWords >= 200);
+      bits.push(isT2 ? 't2' : 't1');
+      if (part.instructions) bits.push(normalizeDedupStr(part.instructions).slice(0, 260));
+    } else if (mod === 'speaking') {
+      const pNum = String(part.taskNum || (part.id === 'sp2' ? 2 : (part.id === 'sp3' ? 3 : 1)));
+      bits.push('p' + pNum);
+      if (part.cueCard) bits.push(normalizeDedupStr(part.cueCard).slice(0, 240));
+      else if (Array.isArray(part.questionsText) && part.questionsText.length) {
+        bits.push(normalizeDedupStr(part.questionsText.join(' ')).slice(0, 240));
+      } else if (part.topic) {
+        bits.push(normalizeDedupStr(part.topic).slice(0, 120));
+      }
+    } else {
+      bits.push(normalizeDedupStr(part.title || part.instructions || '').slice(0, 200));
+    }
+    return bits.filter(Boolean).join('::');
+  }
+
+  function getTestFingerprint(test) {
+    if (!test || typeof test !== 'object') return '';
+    const mod = String(test.module || '').toLowerCase();
+    const parts = Array.isArray(test.parts) ? test.parts : [];
+    const partFps = parts.map(p => getPartContentFingerprint(p, mod)).filter(Boolean);
+    if (partFps.length) return `${mod}||${parts.length}||${partFps.join('##')}`;
+    const meta = [normalizeDedupStr(test.title), normalizeDedupStr(test.promptTitle), normalizeDedupStr(test.source)].filter(Boolean).join('::');
+    return meta ? `${mod}||meta||${meta}` : '';
+  }
+
+  function findDuplicateTest(candidate, pool, options = {}) {
+    if (!candidate || typeof candidate !== 'object') return null;
+    const list = Array.isArray(pool) ? pool : state.tests;
+    const mod = String(candidate.module || '').toLowerCase();
+    const candFp = getTestFingerprint(candidate);
+    const candParts = Array.isArray(candidate.parts) ? candidate.parts : [];
+    const candPartFps = candParts.map(p => getPartContentFingerprint(p, mod)).filter(fp => fp.length >= 24);
+    const matchFromFullTest = Boolean(options.matchFromFullTest);
+
+    for (const existing of list) {
+      if (!existing || existing.id === candidate.id) continue;
+      if (String(existing.module || '').toLowerCase() !== mod) continue;
+      if (!matchFromFullTest && Boolean(existing.fromFullTest) !== Boolean(candidate.fromFullTest)) continue;
+
+      const exFp = getTestFingerprint(existing);
+      if (candFp && exFp && candFp === exFp) return existing;
+
+      // Single-part duplicate check: if importing a 1-part test whose content already exists inside an existing test
+      if (candParts.length === 1 && candPartFps.length === 1 && !candidate.fromFullTest && !existing.fromFullTest) {
+        const exPartFps = (existing.parts || []).map(p => getPartContentFingerprint(p, mod));
+        if (exPartFps.includes(candPartFps[0])) return existing;
+      }
+    }
+    return null;
+  }
+
+  function getFullTestFingerprint(lisTest, readTest, wrTest) {
+    const lFp = getTestFingerprint(lisTest);
+    const rFp = getTestFingerprint(readTest);
+    const wFp = getTestFingerprint(wrTest);
+    if (!lFp && !rFp && !wFp) return '';
+    return `${lFp}|||${rFp}|||${wFp}`;
+  }
+
+  function findDuplicateFullTest(lisTest, readTest, wrTest, ftTitle, ftSource, poolTests, poolFullTests) {
+    const allTests = Array.isArray(poolTests) ? poolTests : state.tests;
+    const allFts = Array.isArray(poolFullTests) ? poolFullTests : state.fullTests;
+    const candFp = getFullTestFingerprint(lisTest, readTest, wrTest);
+    const candL = getTestFingerprint(lisTest);
+    const candR = getTestFingerprint(readTest);
+    const candW = getTestFingerprint(wrTest);
+    const normTitle = normalizeDedupStr(ftTitle);
+    const normSource = normalizeDedupStr(ftSource);
+
+    for (const ft of allFts) {
+      if (!ft) continue;
+      const exLTest = allTests.find(t => t.id === ft.listeningId);
+      const exRTest = allTests.find(t => t.id === ft.readingId);
+      const exWTest = allTests.find(t => t.id === ft.writingId);
+      const exFp = getFullTestFingerprint(exLTest, exRTest, exWTest);
+      if (candFp && exFp && candFp === exFp) return ft;
+
+      // Also match if at least 2 of 3 skills match identically AND normalized title/source matches
+      let matchedSkills = 0;
+      if (candL && exLTest && candL === getTestFingerprint(exLTest)) matchedSkills++;
+      if (candR && exRTest && candR === getTestFingerprint(exRTest)) matchedSkills++;
+      if (candW && exWTest && candW === getTestFingerprint(exWTest)) matchedSkills++;
+      if (matchedSkills >= 3) return ft;
+      if (matchedSkills >= 2 && normTitle && normTitle === normalizeDedupStr(ft.title) && (!normSource || normSource === normalizeDedupStr(ft.source))) {
+        return ft;
+      }
+    }
+    return null;
+  }
+
+  function deduplicateStoredTestsOnce() {
+    const customTests = safeGet(STORAGE_KEYS.TESTS, []);
+    const customFullTests = safeGet(STORAGE_KEYS.FULLTESTS, []);
+    let testsChanged = false;
+    let ftsChanged = false;
+
+    const deleted = new Set(safeGet(STORAGE_KEYS.DELETED_BUILTINS, []));
+    const activeBuiltins = BUILTIN_TESTS.filter(t => !deleted.has(t.id));
+    const activeBuiltinFts = BUILTIN_FULLTESTS.filter(f => !deleted.has(f.id));
+
+    const idRemap = new Map();
+    const keptTests = [];
+    const seenStandalone = [...activeBuiltins];
+    const seenFromFt = [];
+
+    if (Array.isArray(customTests)) {
+      for (const t of customTests) {
+        if (!t || typeof t !== 'object') { testsChanged = true; continue; }
+        const pool = t.fromFullTest ? seenFromFt : seenStandalone;
+        const dup = findDuplicateTest(t, pool, { matchFromFullTest: Boolean(t.fromFullTest) });
+        if (dup) {
+          idRemap.set(t.id, dup.id);
+          testsChanged = true;
+          continue;
+        }
+        keptTests.push(t);
+        pool.push(t);
+      }
+    }
+
+    const allTestsAfter = [...activeBuiltins, ...keptTests];
+    const keptFts = [];
+    const seenFts = [...activeBuiltinFts];
+
+    if (Array.isArray(customFullTests)) {
+      for (const ft of customFullTests) {
+        if (!ft || typeof ft !== 'object') { ftsChanged = true; continue; }
+        const remappedFt = Object.assign({}, ft, {
+          listeningId: idRemap.get(ft.listeningId) || ft.listeningId,
+          readingId: idRemap.get(ft.readingId) || ft.readingId,
+          writingId: idRemap.get(ft.writingId) || ft.writingId
+        });
+        if (remappedFt.listeningId !== ft.listeningId || remappedFt.readingId !== ft.readingId || remappedFt.writingId !== ft.writingId) {
+          ftsChanged = true;
+        }
+        const lT = allTestsAfter.find(t => t.id === remappedFt.listeningId);
+        const rT = allTestsAfter.find(t => t.id === remappedFt.readingId);
+        const wT = allTestsAfter.find(t => t.id === remappedFt.writingId);
+        const dupFt = findDuplicateFullTest(lT, rT, wT, remappedFt.title, remappedFt.source, allTestsAfter, seenFts);
+        if (dupFt) {
+          ftsChanged = true;
+          continue;
+        }
+        keptFts.push(remappedFt);
+        seenFts.push(remappedFt);
+      }
+    }
+
+    if (testsChanged) safeSet(STORAGE_KEYS.TESTS, keptTests);
+    if (ftsChanged) safeSet(STORAGE_KEYS.FULLTESTS, keptFts);
+  }
+
+  function getCurrentUserCompletionIndex() {
+    const uid = state.currentUser ? state.currentUser.id : null;
+    const doneFullTestIds = new Set();
+    const donePartKeys = new Set();
+
+    (state.history || []).forEach(h => {
+      if (!h || !h.testId) return;
+      if (uid && h.userId && h.userId !== uid) return;
+      if (h.isSinglePart && h.singlePartId) {
+        donePartKeys.add(`${h.testId}::${h.singlePartId}`);
+      } else {
+        doneFullTestIds.add(h.testId);
+      }
+    });
+
+    (state.submissions || []).forEach(sub => {
+      if (!sub || !sub.testId) return;
+      if (uid && sub.studentId && sub.studentId !== uid) return;
+      if (sub.isSinglePart && sub.singlePartId) {
+        donePartKeys.add(`${sub.testId}::${sub.singlePartId}`);
+      } else {
+        doneFullTestIds.add(sub.testId);
+      }
+    });
+
+    return { doneFullTestIds, donePartKeys };
+  }
+
+  function isUnitDoneByCurrentUser(test, partIdx, compIdx) {
+    if (!test) return false;
+    const idx = compIdx || getCurrentUserCompletionIndex();
+    if (idx.doneFullTestIds.has(test.id)) return true;
+    const part = (test.parts || [])[partIdx];
+    if (part && part.id && idx.donePartKeys.has(`${test.id}::${part.id}`)) return true;
+    return false;
+  }
+
+  function isTestDoneByCurrentUser(test, compIdx) {
+    if (!test) return false;
+    const idx = compIdx || getCurrentUserCompletionIndex();
+    if (idx.doneFullTestIds.has(test.id)) return true;
+    const parts = test.parts || [];
+    if (parts.length > 0 && parts.every(p => p && p.id && idx.donePartKeys.has(`${test.id}::${p.id}`))) {
+      return true;
+    }
+    return false;
+  }
+
+  function getFullTestDoneStatus(ft, compIdx) {
+    if (!ft) return { doneCount: 0, totalCount: 0, isDone: false };
+    const idx = compIdx || getCurrentUserCompletionIndex();
+    const ids = [ft.listeningId, ft.readingId, ft.writingId].filter(Boolean);
+    let doneCount = 0;
+    let totalCount = 0;
+    ids.forEach(tid => {
+      const t = state.tests.find(x => x.id === tid);
+      if (!t) return;
+      totalCount++;
+      if (isTestDoneByCurrentUser(t, idx)) doneCount++;
+    });
+    return { doneCount, totalCount, isDone: totalCount > 0 && doneCount === totalCount };
+  }
+
+
+  // =========================================================================
+  // PRO PRACTICE FEATURES: STREAK, WEAKNESS RADAR, PACING, DIFF, LEXI VOCAB, REPORT
+  // =========================================================================
+  function parseHistoryDateKey(h) {
+    if (!h) return null;
+    if (h.timestamp && !isNaN(Number(h.timestamp))) {
+      const d = new Date(Number(h.timestamp));
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    const idMatch = String(h.id || '').match(/(\d{13})/);
+    if (idMatch) {
+      const d = new Date(parseInt(idMatch[1], 10));
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    const m = String(h.dateStr || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+    return null;
+  }
+
+  function computeUserStreakAndWeeklyGoal() {
+    const uid = state.currentUser ? state.currentUser.id : null;
+    const myHist = (state.history || []).filter(h => !uid || !h.userId || h.userId === uid);
+    const daySet = new Set();
+    const now = new Date();
+    const weekStart = new Date(now);
+    const dayOfWeek = (now.getDay() + 6) % 7; // Monday = 0
+    weekStart.setDate(now.getDate() - dayOfWeek);
+    weekStart.setHours(0, 0, 0, 0);
+    let weekCount = 0;
+
+    myHist.forEach(h => {
+      const k = parseHistoryDateKey(h);
+      if (k) {
+        daySet.add(k);
+        const dt = new Date(k + 'T00:00:00');
+        if (dt >= weekStart) weekCount++;
+      }
+    });
+
+    let streak = 0;
+    const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    if (!daySet.has(fmt(cursor))) {
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    while (daySet.has(fmt(cursor))) {
+      streak++;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+
+    const goal = Math.max(1, Math.min(21, parseInt(state.settings.weeklyGoal || 4, 10) || 4));
+    const pct = Math.min(100, Math.round((weekCount / goal) * 100));
+    return { streak, weekCount, goal, pct };
+  }
+
+  function renderStreakAndGoalBar() {
+    const bar = document.getElementById('lib-streak-goal-bar');
+    if (!bar) return;
+    const { streak, weekCount, goal, pct } = computeUserStreakAndWeeklyGoal();
+    bar.innerHTML = `
+      <div class="flex flex-wrap items-center gap-4">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg ${streak > 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500'} flex items-center justify-center font-extrabold text-sm">${streak}</span>
+          <div class="leading-tight">
+            <div class="text-xs font-bold text-slate-900">Chuỗi luyện đề: ${streak} ngày</div>
+            <div class="text-[11px] text-slate-500">${streak > 0 ? 'Đang giữ nhịp tốt - tiếp tục nhé' : 'Làm 1 bài hôm nay để mở chuỗi'}</div>
+          </div>
+        </div>
+        <div class="h-7 w-px bg-slate-200 hidden sm:block"></div>
+        <div class="min-w-[190px] flex-1 sm:flex-initial space-y-1">
+          <div class="flex items-center justify-between gap-3 text-[11px]">
+            <span class="font-bold text-slate-800">Mục tiêu tuần: ${weekCount}/${goal} bài</span>
+            <button type="button" id="btn-edit-weekly-goal" class="text-blue-600 hover:underline font-semibold">Đổi mục tiêu</button>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+            <div class="h-full ${pct >= 100 ? 'bg-emerald-500' : 'bg-blue-600'} rounded-full transition-all" style="width:${pct}%"></div>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" id="btn-toggle-strict-mode" class="px-3 py-1.5 rounded-lg border text-xs font-semibold transition ${state.strictExamMode ? 'bg-red-600 border-red-600 text-white' : 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-slate-100'}" title="Bật toàn màn hình, khóa tua audio và đếm số lần chuyển tab khi làm bài">
+          Phòng thi nghiêm ngặt: ${state.strictExamMode ? 'BẬT' : 'Tắt'}
+        </button>
+      </div>
+    `;
+    document.getElementById('btn-toggle-strict-mode')?.addEventListener('click', () => {
+      state.strictExamMode = !state.strictExamMode;
+      renderStreakAndGoalBar();
+      showToast(state.strictExamMode ? 'Đã bật Chế độ phòng thi nghiêm ngặt (Fullscreen + đếm chuyển tab + khóa audio 1.0x).' : 'Đã tắt Chế độ phòng thi nghiêm ngặt.', 'info');
+    });
+    document.getElementById('btn-edit-weekly-goal')?.addEventListener('click', () => {
+      const next = ((parseInt(state.settings.weeklyGoal || 4, 10) || 4) % 10) + 1;
+      const presets = [3, 4, 5, 7, 10];
+      const cur = parseInt(state.settings.weeklyGoal || 4, 10) || 4;
+      const idx = presets.indexOf(cur);
+      state.settings.weeklyGoal = presets[(idx + 1) % presets.length];
+      safeSet(STORAGE_KEYS.SETTINGS, state.settings);
+      renderStreakAndGoalBar();
+      showToast(`Đã đặt mục tiêu tuần: ${state.settings.weeklyGoal} bài/tuần.`, 'success');
+    });
+  }
+
+  function aggregateWeaknessTypeStats(records) {
+    const agg = {};
+    const labelMap = {
+      FILL: 'Completion',
+      MCQ: 'Multiple Choice',
+      MATCHING: 'Matching Information',
+      MULTI: 'Multiple Choice',
+      TFNG: 'True / False / Not Given',
+      YNNG: 'Yes / No / Not Given'
+    };
+    (records || []).forEach(h => {
+      if (!h || (h.module !== 'reading' && h.module !== 'listening')) return;
+      if (h.typeStats && typeof h.typeStats === 'object' && Object.keys(h.typeStats).length) {
+        Object.entries(h.typeStats).forEach(([k, v]) => {
+          const name = labelMap[k] || k;
+          if (!agg[name]) agg[name] = { correct: 0, total: 0, module: h.module };
+          agg[name].correct += (v.correct || 0);
+          agg[name].total += (v.total || 0);
+        });
+      } else if (h.answers && h.testId) {
+        const ref = state.tests.find(t => t.id === h.testId);
+        if (!ref) return;
+        let qs = getAllQuestions(ref);
+        if (h.isSinglePart && h.singlePartId) {
+          const pIdx = (ref.parts || []).findIndex(p => p.id === h.singlePartId);
+          if (pIdx !== -1) qs = getPartQuestions(ref.parts[pIdx]);
+        }
+        qs.forEach(q => {
+          const rawT = q.ieltsType || getLegacyQuestionIeltsType(q);
+          const name = labelMap[rawT] || rawT;
+          if (!agg[name]) agg[name] = { correct: 0, total: 0, module: h.module };
+          agg[name].total++;
+          const uAns = h.answers[q.id] || '';
+          const ok = q.validPool ? q.validPool.includes(uAns) : checkAnswer(uAns, q.answer);
+          if (ok) agg[name].correct++;
+        });
+      }
+    });
+    return Object.entries(agg)
+      .map(([type, v]) => ({
+        type,
+        correct: v.correct,
+        total: v.total,
+        pct: Math.round((v.correct / Math.max(1, v.total)) * 100),
+        module: v.module
+      }))
+      .sort((a, b) => a.pct - b.pct || b.total - a.total);
+  }
+
+  function renderHistoryWeaknessRadar() {
+    const el = document.getElementById('history-weakness-radar');
+    if (!el) return;
+    const uid = state.currentUser ? state.currentUser.id : null;
+    const myHist = (state.history || []).filter(h => !uid || !h.userId || h.userId === uid);
+    const items = aggregateWeaknessTypeStats(myHist);
+    if (!items.length) {
+      el.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Bản đồ điểm yếu theo dạng câu hỏi</span>
+          <span class="text-[11px] text-slate-400">Tự động cập nhật sau khi làm Reading / Listening</span>
+        </div>
+        <div class="text-xs text-slate-500">Chưa có dữ liệu dạng bài. Hoàn thành 1 bài Reading hoặc Listening để xem thống kê điểm yếu.</div>
+      `;
+      return;
+    }
+    const weakest = items[0];
+    el.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Bản đồ điểm yếu theo dạng bài (Lũy kế)</span>
+          <div class="text-[11px] text-slate-500 mt-0.5">Dạng cần ưu tiên nhất: <strong class="text-red-700">${escapeHtml(weakest.type)} (${weakest.pct}%)</strong></div>
+        </div>
+        <button type="button" data-practice-weak-type="${escapeHtml(weakest.type)}" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-blue-700 text-white text-xs font-semibold transition">Luyện ngay dạng yếu</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1">
+        ${items.slice(0, 8).map(it => `
+          <div class="flex items-center justify-between gap-2.5 text-xs bg-slate-50 rounded-lg px-3 py-2 border border-slate-100">
+            <span class="font-medium text-slate-800 truncate flex-1" title="${escapeHtml(it.type)}">${escapeHtml(it.type)}</span>
+            <div class="w-24 h-2 bg-slate-200 rounded-full overflow-hidden shrink-0">
+              <div class="h-full ${it.pct >= 80 ? 'bg-emerald-500' : (it.pct >= 60 ? 'bg-amber-500' : 'bg-red-500')}" style="width:${it.pct}%"></div>
+            </div>
+            <span class="font-bold tabular-nums w-16 text-right ${it.pct < 60 ? 'text-red-700' : 'text-slate-800'}">${it.pct}% (${it.correct}/${it.total})</span>
+            <button type="button" data-practice-weak-type="${escapeHtml(it.type)}" class="px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-blue-50 hover:text-blue-700 text-[10px] font-semibold shrink-0">Luyện</button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    el.querySelectorAll('[data-practice-weak-type]').forEach(btn => {
+      btn.addEventListener('click', () => jumpToPracticeQuestionType(btn.dataset.practiceWeakType));
+    });
+  }
+
+  function jumpToPracticeQuestionType(typeName) {
+    state.moduleFilter = 'all';
+    state.libraryMode = 'single';
+    state.libType = typeName;
+    state.libCollection = 'all';
+    state.libSearch = '';
+    document.querySelectorAll('.filter-chip').forEach(c => {
+      c.className = c.dataset.filter === 'all'
+        ? 'filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white'
+        : 'filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50';
+    });
+    document.querySelectorAll('.lib-mode-btn').forEach(b => {
+      b.className = b.dataset.libMode === 'single'
+        ? 'lib-mode-btn px-3 py-1 rounded-md bg-slate-900 text-white transition'
+        : 'lib-mode-btn px-3 py-1 rounded-md text-slate-700 hover:bg-slate-100 transition';
+    });
+    switchHubTab('library');
+    renderLibrary(true);
+    showToast(`Đã lọc các đề lẻ có dạng "${typeName}".`, 'info');
+  }
+
+  function getRelevantLexiVocabForPrompt(topicText, limit = 7) {
+    try {
+      const raw = localStorage.getItem('ielts_vocab_corpus_v1');
+      if (!raw) return [];
+      const corpus = JSON.parse(raw);
+      const list = Array.isArray(corpus) ? corpus : Object.values(corpus || {});
+      if (!list.length) return [];
+      const tokens = new Set((String(topicText || '').toLowerCase().match(/[a-z]{4,}/g) || []));
+      const scored = list
+        .filter(w => w && w.word && String(w.word).trim().length >= 3)
+        .map(w => {
+          const hay = `${w.word} ${w.meaning || ''} ${w.definition || ''} ${w.topic || ''} ${w.deck || ''}`.toLowerCase();
+          let score = 0;
+          tokens.forEach(tk => { if (hay.includes(tk)) score += 3; });
+          const lvl = String(w.cefr || w.level || '').toUpperCase();
+          if (lvl.includes('C2')) score += 2.5;
+          else if (lvl.includes('C1')) score += 2;
+          else if (lvl.includes('B2')) score += 1;
+          return { word: String(w.word).trim(), cefr: lvl || 'C1', meaning: w.meaning || w.vi || w.definition || '', score };
+        })
+        .sort((a, b) => b.score - a.score);
+      const seen = new Set();
+      const picked = [];
+      for (const item of scored) {
+        const key = item.word.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        picked.push(item);
+        if (picked.length >= limit) break;
+      }
+      return picked;
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function renderActiveLexiVocabStrip(containerId, topicText, currentDraftText) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    if (state.reviewMode || state.fullTestMode || state.strictExamMode) {
+      el.classList.add('hidden');
+      return;
+    }
+    const words = getRelevantLexiVocabForPrompt(topicText, 7);
+    if (!words.length) {
+      el.classList.add('hidden');
+      return;
+    }
+    el.classList.remove('hidden');
+    const lowDraft = String(currentDraftText || '').toLowerCase();
+    const usedCount = words.filter(w => new RegExp('\\b' + escapeRegex(w.word.toLowerCase()), 'i').test(lowDraft)).length;
+    el.innerHTML = `
+      <div class="rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-2.5 space-y-2">
+        <div class="flex items-center justify-between gap-2 text-[11px]">
+          <span class="font-bold text-blue-900">Từ vựng LexiIELTS gợi ý (tập đưa vào bài)</span>
+          <span class="px-2 py-0.5 rounded-full bg-white border border-blue-200 text-blue-800 font-bold">Đã dùng ${usedCount}/${words.length}</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          ${words.map(w => {
+            const isUsed = new RegExp('\\b' + escapeRegex(w.word.toLowerCase()), 'i').test(lowDraft);
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${isUsed ? 'bg-emerald-100 border-emerald-300 text-emerald-800 line-through' : 'bg-white border-blue-200 text-slate-800'}" title="${escapeHtml(w.meaning)}">${isUsed ? '&#10003; ' : ''}${escapeHtml(w.word)} <span class="text-[9px] text-slate-500">${escapeHtml(w.cefr)}</span></span>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function buildWordDiffHtml(origText, upgText) {
+    const a = String(origText || '').trim().split(/\s+/).filter(Boolean);
+    const b = String(upgText || '').trim().split(/\s+/).filter(Boolean);
+    if (!a.length || !b.length) return escapeHtml(upgText || origText || '');
+    const m = Math.min(a.length, 320);
+    const n = Math.min(b.length, 320);
+    const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+    for (let i = m - 1; i >= 0; i--) {
+      for (let j = n - 1; j >= 0; j--) {
+        if (a[i].toLowerCase() === b[j].toLowerCase()) dp[i][j] = dp[i + 1][j + 1] + 1;
+        else dp[i][j] = dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1];
+      }
+    }
+    const out = [];
+    let i = 0, j = 0;
+    while (i < m && j < n) {
+      if (a[i].toLowerCase() === b[j].toLowerCase()) {
+        out.push(escapeHtml(b[j]));
+        i++; j++;
+      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+        out.push(`<del class="bg-red-100 text-red-700 px-0.5 rounded">${escapeHtml(a[i])}</del>`);
+        i++;
+      } else {
+        out.push(`<ins class="bg-emerald-100 text-emerald-800 font-semibold no-underline px-0.5 rounded">${escapeHtml(b[j])}</ins>`);
+        j++;
+      }
+    }
+    while (i < m) { out.push(`<del class="bg-red-100 text-red-700 px-0.5 rounded">${escapeHtml(a[i++])}</del>`); }
+    while (j < n) { out.push(`<ins class="bg-emerald-100 text-emerald-800 font-semibold no-underline px-0.5 rounded">${escapeHtml(b[j++])}</ins>`); }
+    if (b.length > n) out.push(' ' + escapeHtml(b.slice(n).join(' ')));
+    return out.join(' ');
+  }
+
+  function openDictationMiniDrill(qId) {
+    const q = getAllQuestions(state.activeTest).find(item => item.id === qId);
+    const box = document.getElementById(`exp-text-${qId}`);
+    if (!q || !box) return;
+    const part = state.activeTest.parts[q.partIdx];
+    const target = (q.evidence || findBestSentenceLocal(q, part) || q.answer || '').trim();
+    if (!target) { showToast('Câu này chưa có câu dẫn chứng để chép chính tả.', 'info'); return; }
+    const existing = document.getElementById(`dictation-box-${qId}`);
+    if (existing) { existing.remove(); return; }
+
+    const wrap = document.createElement('div');
+    wrap.id = `dictation-box-${qId}`;
+    wrap.className = 'mt-2 p-3 rounded-lg border border-purple-200 bg-purple-50/70 space-y-2 text-xs';
+    wrap.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="font-bold text-purple-900">Chép chính tả câu sai (Dictation Mini-drill)</span>
+        <button type="button" data-dict-play="${qId}" class="px-2.5 py-1 rounded bg-purple-700 hover:bg-purple-800 text-white font-semibold">Nghe câu dẫn chứng</button>
+      </div>
+      <div class="flex items-center gap-2">
+        <input type="text" id="dict-inp-${qId}" class="flex-1 rounded border border-purple-300 bg-white px-2.5 py-1.5 text-xs" placeholder="Nghe và gõ lại câu hoặc cụm đáp án..." />
+        <button type="button" data-dict-check="${qId}" class="px-3 py-1.5 rounded bg-slate-900 hover:bg-blue-700 text-white font-semibold">Kiểm tra</button>
+      </div>
+      <div id="dict-res-${qId}" class="text-[11px] leading-relaxed"></div>
+    `;
+    box.appendChild(wrap);
+
+    wrap.querySelector(`[data-dict-play="${qId}"]`).addEventListener('click', () => {
+      const audioEl = document.getElementById('custom-audio-el');
+      if (state.activeTest.audioUrl && audioEl && audioEl.src && typeof q.audioTimestamp === 'number') {
+        audioEl.currentTime = Math.max(0, q.audioTimestamp - 3);
+        audioEl.play().catch(() => {});
+        return;
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(target);
+        u.lang = 'en-GB';
+        u.rate = parseFloat(document.getElementById('audio-inline-speed')?.value || '0.95') || 0.95;
+        window.speechSynthesis.speak(u);
+      }
+    });
+
+    wrap.querySelector(`[data-dict-check="${qId}"]`).addEventListener('click', () => {
+      const typed = (document.getElementById(`dict-inp-${qId}`)?.value || '').trim();
+      const resEl = document.getElementById(`dict-res-${qId}`);
+      if (!typed) { resEl.innerHTML = '<span class="text-slate-500">Hãy gõ nội dung bạn nghe được rồi bấm Kiểm tra.</span>'; return; }
+      const tWords = target.replace(/[^a-zA-Z0-9'\s-]/g, '').toLowerCase().split(/\s+/).filter(Boolean);
+      const uWords = typed.replace(/[^a-zA-Z0-9'\s-]/g, '').toLowerCase().split(/\s+/).filter(Boolean);
+      const uSet = new Set(uWords);
+      let hits = 0;
+      const marked = target.split(/\s+/).map(w => {
+        const clean = w.replace(/[^a-zA-Z0-9'-]/g, '').toLowerCase();
+        const ok = clean && uSet.has(clean);
+        if (ok) hits++;
+        return `<span class="px-1 rounded ${ok ? 'bg-emerald-100 text-emerald-800 font-semibold' : 'bg-red-100 text-red-700 font-semibold'}">${escapeHtml(w)}</span>`;
+      }).join(' ');
+      const pct = Math.round((hits / Math.max(1, tWords.length)) * 100);
+      resEl.innerHTML = `<div class="font-bold mb-1 ${pct >= 80 ? 'text-emerald-700' : 'text-amber-700'}">Khớp ${pct}% từ khóa:</div><div class="flex flex-wrap gap-1">${marked}</div>`;
+    });
+  }
+
+  function openStudentProgressReport(studentId) {
+    const stu = state.users.find(u => u.id === studentId);
+    if (!stu) return;
+    const st = computeStudentStats(stu.id);
+    const cls = state.classes.find(c => c.id === stu.classId);
+    const subs = state.submissions.filter(s => s.studentId === stu.id);
+    const totalTabSwitches = subs.reduce((a, s) => a + (Number(s.tabSwitches) || 0), 0);
+
+    document.getElementById('stu-rep-name').textContent = stu.name;
+    document.getElementById('stu-rep-meta').textContent = `Lớp: ${cls ? cls.name : 'Chưa gán'} - Tài khoản: ${stu.username} - Chuỗi: ${st.streak} ngày`;
+
+    document.getElementById('stu-rep-kpis').innerHTML = `
+      <div class="bg-slate-900 text-white rounded-xl p-3.5 text-center">
+        <div class="text-[10px] uppercase tracking-wider text-slate-300">Band TB</div>
+        <div class="text-2xl font-extrabold mt-0.5">${st.overall ?? '--'}</div>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-center">
+        <div class="text-[10px] uppercase tracking-wider text-slate-500">Đã nộp</div>
+        <div class="text-2xl font-extrabold text-slate-900 mt-0.5">${subs.length} bài</div>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-center">
+        <div class="text-[10px] uppercase tracking-wider text-slate-500">Quá hạn</div>
+        <div class="text-2xl font-extrabold ${st.overdueAssign ? 'text-red-600' : 'text-emerald-700'} mt-0.5">${st.overdueAssign}</div>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-center">
+        <div class="text-[10px] uppercase tracking-wider text-slate-500">Chuyển tab (Strict)</div>
+        <div class="text-2xl font-extrabold ${totalTabSwitches > 0 ? 'text-amber-600' : 'text-slate-900'} mt-0.5">${totalTabSwitches}</div>
+      </div>
+    `;
+
+    // Band progression chart
+    const canvas = document.getElementById('stu-report-chart');
+    if (state.stuReportChart) { state.stuReportChart.destroy(); state.stuReportChart = null; }
+    if (canvas && typeof Chart !== 'undefined') {
+      const pts = subs.filter(s => !isNaN(parseFloat(s.band))).slice(0, 12).reverse();
+      state.stuReportChart = new Chart(canvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: pts.length ? pts.map((p, i) => `Bài ${i + 1} (${(p.module || '').slice(0, 1).toUpperCase()})`) : ['Chưa có điểm'],
+          datasets: [{
+            label: 'Band Score',
+            data: pts.length ? pts.map(p => parseFloat(p.band) || 0) : [0],
+            borderColor: '#2563eb',
+            backgroundColor: 'rgba(37,99,235,0.12)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { y: { min: 0, max: 9, ticks: { stepSize: 1 } } },
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    // Top 3 weakest question types
+    const weakEl = document.getElementById('stu-rep-weak-types');
+    const weakTypes = aggregateWeaknessTypeStats(subs).slice(0, 3);
+    weakEl.innerHTML = weakTypes.length ? weakTypes.map(w => `
+      <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 border border-slate-100">
+        <div class="min-w-0">
+          <div class="font-bold text-slate-900 truncate">${escapeHtml(w.type)}</div>
+          <div class="text-[11px] ${w.pct < 60 ? 'text-red-600 font-semibold' : 'text-slate-500'}">Đúng ${w.correct}/${w.total} (${w.pct}%)</div>
+        </div>
+        <button type="button" data-rep-assign-weak="${escapeHtml(w.type)}" class="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold shrink-0">Giao bài bổ trợ</button>
+      </div>
+    `).join('') : '<div class="text-slate-500">Chưa có dữ liệu dạng câu hỏi Reading/Listening từ học viên này.</div>';
+
+    weakEl.querySelectorAll('[data-rep-assign-weak]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('modal-student-report').classList.add('hidden');
+        jumpToPracticeQuestionType(btn.dataset.repAssignWeak);
+      });
+    });
+
+    // Missing / overdue assignments
+    const missEl = document.getElementById('stu-rep-missing-assign');
+    const myAssigns = state.assignments.filter(a => a.targetType === 'all' || (a.targetType === 'class' && a.targetId === stu.classId) || (a.targetType === 'student' && a.targetId === stu.id));
+    const doneAssignIds = new Set(subs.map(s => s.assignmentId).filter(Boolean));
+    const missing = myAssigns.filter(a => !doneAssignIds.has(a.id));
+    missEl.innerHTML = missing.length ? missing.slice(0, 6).map(a => {
+      const overdue = a.dueDate && new Date(a.dueDate) < new Date();
+      return `
+        <div class="p-2 rounded-lg border ${overdue ? 'border-red-200 bg-red-50/70' : 'border-slate-200 bg-slate-50'}">
+          <div class="font-bold text-slate-900 truncate">${escapeHtml(a.title || 'Bài tập')}</div>
+          <div class="text-[11px] ${overdue ? 'text-red-700 font-semibold' : 'text-slate-500'}">${a.dueDate ? `Hạn: ${escapeHtml(a.dueDate)}${overdue ? ' (Quá hạn)' : ''}` : 'Chưa nộp'}</div>
+        </div>
+      `;
+    }).join('') : '<div class="text-emerald-700 font-semibold">Đã hoàn thành toàn bộ bài tập được giao!</div>';
+
+    document.getElementById('modal-student-report').classList.remove('hidden');
+  }
+
+
+  // =========================================================================
+  // LISTENING RE-PRACTICE ENGINE (1: READ-ALONG, 2: 1-WORD CLOZE)
+  // =========================================================================
+  const lpState = {
+    open: false,
+    mode: 'readalong', // 'readalong' | 'cloze'
+    partIdx: 0,
+    hideText: false,
+    clozeLevel: 0.15, // 0.15 | 0.30 | 0.50
+    clozeSeed: 1,
+    showClozeAnswers: false,
+    focusedBlankId: null,
+    blanksMap: {}, // blankId -> { answer, revealed, filled, correct }
+    activeLineIdx: -1,
+    loopLineIdx: -1,
+    ttsPlaying: false,
+    ttsLineIdx: 0,
+    hasFileAudio: false,
+    lastVol: 1
+  };
+
+  function lpStopAudio() {
+    lpState.ttsPlaying = false;
+    lpState.loopLineIdx = -1;
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    const audioEl = document.getElementById('lp-audio-el');
+    if (audioEl && !audioEl.paused) { try { audioEl.pause(); } catch (e) {} }
+    lpSetPlayIcon(false);
+  }
+
+  function lpSetPlayIcon(playing) {
+    document.getElementById('lp-icon-play')?.classList.toggle('hidden', playing);
+    document.getElementById('lp-icon-pause')?.classList.toggle('hidden', !playing);
+  }
+
+  function lpGetCurrentPartLines() {
+    const test = state.activeTest;
+    if (!test || !Array.isArray(test.parts)) return [];
+    const part = test.parts[lpState.partIdx] || test.parts[0];
+    if (!part) return [];
+    const raw = part.transcript || part.paragraphs || [];
+    if (Array.isArray(raw) && raw.length) {
+      return raw.map((item, idx) => {
+        if (typeof item === 'string') return { label: '', text: item.trim(), idx };
+        return { label: item.label || item.speaker || '', text: String(item.text || item.content || '').trim(), time: item.time, idx };
+      }).filter(x => x.text);
+    }
+    if (typeof part.script === 'string' && part.script.trim()) {
+      return part.script.split(/\r?\n+/).map((line, idx) => ({ label: '', text: line.trim(), idx })).filter(x => x.text);
+    }
+    return [];
+  }
+
+  function lpApplyVolume(vol) {
+    const clamped = Math.max(0, Math.min(1, Math.round(vol * 20) / 20));
+    state.audioVolume = clamped;
+    if (clamped > 0) lpState.lastVol = clamped;
+    const audioEl = document.getElementById('lp-audio-el');
+    if (audioEl) { audioEl.volume = clamped; audioEl.muted = clamped === 0; }
+    const slider = document.getElementById('lp-vol-slider');
+    if (slider) slider.value = String(clamped);
+    const pct = document.getElementById('lp-vol-pct');
+    if (pct) pct.textContent = `${Math.round(clamped * 100)}%`;
+    document.getElementById('lp-vol-on')?.classList.toggle('hidden', clamped === 0);
+    document.getElementById('lp-vol-off')?.classList.toggle('hidden', clamped > 0);
+  }
+
+  function lpHighlightLine(lineIdx, charStart = -1, charLen = 0) {
+    lpState.activeLineIdx = lineIdx;
+    const area = document.getElementById('lp-transcript-area');
+    if (!area) return;
+    area.querySelectorAll('[data-lp-line]').forEach(row => {
+      const idx = parseInt(row.dataset.lpLine, 10);
+      const isAct = idx === lineIdx;
+      row.classList.toggle('bg-blue-50/90', isAct);
+      row.classList.toggle('border-blue-400', isAct);
+      row.classList.toggle('border-slate-200', !isAct);
+      if (isAct && lpState.mode === 'readalong') {
+        const textSpan = row.querySelector('.lp-line-text');
+        if (textSpan && charStart >= 0 && charLen > 0) {
+          const orig = textSpan.dataset.rawText || '';
+          if (orig) {
+            const before = orig.slice(0, charStart);
+            const mid = orig.slice(charStart, charStart + charLen);
+            const after = orig.slice(charStart + charLen);
+            textSpan.innerHTML = `${escapeHtml(before)}<mark class="bg-amber-300 text-slate-900 rounded px-0.5 font-semibold">${escapeHtml(mid)}</mark>${escapeHtml(after)}`;
+          }
+        }
+        row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } else if (!isAct && lpState.mode === 'readalong') {
+        const textSpan = row.querySelector('.lp-line-text');
+        if (textSpan && textSpan.dataset.rawText) textSpan.textContent = textSpan.dataset.rawText;
+      }
+    });
+  }
+
+  function lpPlaySingleLine(lineIdx, loop = false) {
+    const lines = lpGetCurrentPartLines();
+    if (!lines[lineIdx]) return;
+    const audioEl = document.getElementById('lp-audio-el');
+    if (lpState.hasFileAudio && audioEl && audioEl.src && isFinite(audioEl.duration) && audioEl.duration > 0) {
+      lpStopAudio();
+      const totalChars = lines.reduce((a, l) => a + l.text.length, 0) || 1;
+      const charsBefore = lines.slice(0, lineIdx).reduce((a, l) => a + l.text.length, 0);
+      const estSec = typeof lines[lineIdx].time === 'number'
+        ? lines[lineIdx].time
+        : (charsBefore / totalChars) * audioEl.duration;
+      audioEl.currentTime = Math.max(0, Math.min(audioEl.duration - 0.5, estSec));
+      audioEl.playbackRate = parseFloat(document.getElementById('lp-speed-select')?.value || '1') || 1;
+      audioEl.play().catch(() => {});
+      lpSetPlayIcon(true);
+      lpHighlightLine(lineIdx);
+      return;
+    }
+    if (!('speechSynthesis' in window)) {
+      showToast('Trình duyệt không hỗ trợ đọc audio TTS.', 'error');
+      return;
+    }
+    window.speechSynthesis.cancel();
+    lpState.ttsPlaying = true;
+    lpState.ttsLineIdx = lineIdx;
+    lpState.loopLineIdx = loop ? lineIdx : -1;
+    lpSetPlayIcon(true);
+    lpSpeakFromLine(lineIdx);
+  }
+
+  function lpSpeakFromLine(lineIdx) {
+    const lines = lpGetCurrentPartLines();
+    if (!lpState.ttsPlaying || !lines[lineIdx]) {
+      lpState.ttsPlaying = false;
+      lpSetPlayIcon(false);
+      return;
+    }
+    const line = lines[lineIdx];
+    lpHighlightLine(lineIdx);
+    const u = new SpeechSynthesisUtterance(line.text);
+    u.lang = 'en-GB';
+    u.rate = parseFloat(document.getElementById('lp-speed-select')?.value || '1') || 1;
+    u.volume = state.audioVolume;
+    u.onboundary = ev => {
+      if (ev.name === 'word' && typeof ev.charIndex === 'number') {
+        const rest = line.text.slice(ev.charIndex);
+        const m = rest.match(/^[A-Za-z0-9''-]+/);
+        const len = m ? m[0].length : (ev.charLength || 1);
+        lpHighlightLine(lineIdx, ev.charIndex, len);
+      }
+    };
+    u.onend = () => {
+      if (!lpState.ttsPlaying) return;
+      if (lpState.loopLineIdx === lineIdx) {
+        setTimeout(() => { if (lpState.ttsPlaying && lpState.loopLineIdx === lineIdx) lpSpeakFromLine(lineIdx); }, 450);
+      } else if (lineIdx + 1 < lines.length) {
+        lpState.ttsLineIdx = lineIdx + 1;
+        lpSpeakFromLine(lineIdx + 1);
+      } else {
+        lpState.ttsPlaying = false;
+        lpSetPlayIcon(false);
+      }
+    };
+    window.speechSynthesis.speak(u);
+  }
+
+  function lpDeterministicHash(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0) / 4294967295;
+  }
+
+  function lpUpdateClozeScore() {
+    const el = document.getElementById('lp-cloze-score');
+    if (!el) return;
+    const vals = Object.values(lpState.blanksMap);
+    const ok = vals.filter(v => v.correct).length;
+    el.textContent = `Đúng ${ok}/${vals.length} từ`;
+    el.className = `px-2.5 py-1 rounded-full font-bold text-[11px] ${vals.length && ok === vals.length ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-50 text-blue-800 border border-blue-200'}`;
+  }
+
+  function renderListeningPracticeContent() {
+    const test = state.activeTest;
+    if (!test) return;
+    const partTabs = document.getElementById('lp-part-tabs');
+    if (partTabs) {
+      partTabs.innerHTML = (test.parts || []).map((p, idx) => `
+        <button type="button" data-lp-part="${idx}" class="px-2.5 py-1 rounded-md text-xs font-semibold transition ${idx === lpState.partIdx ? 'bg-purple-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${escapeHtml(p.label || `Part ${idx + 1}`)}</button>
+      `).join('');
+      partTabs.querySelectorAll('[data-lp-part]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          lpStopAudio();
+          lpState.partIdx = parseInt(btn.dataset.lpPart, 10);
+          lpState.activeLineIdx = -1;
+          renderListeningPracticeContent();
+        });
+      });
+    }
+
+    document.querySelectorAll('.lp-mode-btn').forEach(b => {
+      b.className = b.dataset.lpMode === lpState.mode
+        ? 'lp-mode-btn px-3 py-1.5 rounded-md bg-slate-900 text-white transition'
+        : 'lp-mode-btn px-3 py-1.5 rounded-md text-slate-700 hover:bg-white transition';
+    });
+
+    const toolbar = document.getElementById('lp-mode-toolbar');
+    const area = document.getElementById('lp-transcript-area');
+    const lines = lpGetCurrentPartLines();
+
+    if (!lines.length) {
+      toolbar.innerHTML = '';
+      area.innerHTML = '<div class="p-8 text-center text-slate-500 text-xs">Đề Listening này chưa có transcript đính kèm nên chưa dùng được chế độ đọc/đục lỗ transcript. Bạn vẫn có thể nghe lại audio phía trên.</div>';
+      return;
+    }
+
+    if (lpState.mode === 'readalong') {
+      toolbar.innerHTML = `
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-slate-600">Bấm vào dòng bất kỳ để nghe từ đó.</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="lp-btn-toggle-hide" class="px-3 py-1 rounded-lg border text-xs font-semibold transition ${lpState.hideText ? 'bg-amber-500 border-amber-500 text-white' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'}">
+            ${lpState.hideText ? 'Đang ẩn chữ (Nghe chay) - Bấm để hiện' : 'Ẩn transcript (Nghe chay)'}
+          </button>
+        </div>
+      `;
+      document.getElementById('lp-btn-toggle-hide')?.addEventListener('click', () => {
+        lpState.hideText = !lpState.hideText;
+        renderListeningPracticeContent();
+      });
+
+      area.innerHTML = lines.map((l, idx) => `
+        <div data-lp-line="${idx}" class="p-3 rounded-xl border border-slate-200 hover:border-blue-300 transition flex items-start justify-between gap-3 cursor-pointer">
+          <div class="flex-1 min-w-0 ${lpState.hideText ? 'blur-sm select-none hover:blur-none transition' : ''}">
+            ${l.label ? `<span class="font-bold text-slate-900 mr-1.5">${escapeHtml(l.label)}:</span>` : ''}
+            <span class="lp-line-text text-slate-800" data-raw-text="${escapeHtml(l.text)}">${escapeHtml(l.text)}</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-lp-loop="${idx}" class="w-7 h-7 rounded-lg border ${lpState.loopLineIdx === idx ? 'bg-purple-600 border-purple-600 text-white' : 'border-slate-200 bg-slate-50 hover:bg-purple-50 text-slate-600 hover:text-purple-700'} flex items-center justify-center transition" title="Lặp lại câu này">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 1l4 4-4 4"></path><path stroke-linecap="round" stroke-linejoin="round" d="M3 11V9a4 4 0 014-4h14"></path><path stroke-linecap="round" stroke-linejoin="round" d="M7 23l-4-4 4-4"></path><path stroke-linecap="round" stroke-linejoin="round" d="M21 13v2a4 4 0 01-4 4H3"></path></svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      area.querySelectorAll('[data-lp-line]').forEach(row => {
+        row.addEventListener('click', e => {
+          if (e.target.closest('[data-lp-loop]')) return;
+          const idx = parseInt(row.dataset.lpLine, 10);
+          lpPlaySingleLine(idx, false);
+        });
+      });
+      area.querySelectorAll('[data-lp-loop]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const idx = parseInt(btn.dataset.lpLoop, 10);
+          if (lpState.loopLineIdx === idx) {
+            lpState.loopLineIdx = -1;
+            renderListeningPracticeContent();
+          } else {
+            lpPlaySingleLine(idx, true);
+            renderListeningPracticeContent();
+          }
+        });
+      });
+      return;
+    }
+
+    // MODE 2: 1-WORD CLOZE IN TRANSCRIPT
+    const part = (test.parts || [])[lpState.partIdx];
+    const partAnswers = new Set(
+      getPartQuestions(part || {})
+        .flatMap(q => String(q.answer || '').toLowerCase().split(/[\s/]+/))
+        .map(w => w.replace(/[^a-z0-9'-]/g, ''))
+        .filter(w => w.length >= 3)
+    );
+    const stopWords = new Set(['the','and','for','that','with','from','this','are','was','were','have','has','had','not','but','they','their','which','into','you','your','our','can','will','about','there','what','when','then','them','than','some','just','very','also']);
+
+    lpState.blanksMap = {};
+    lpState.focusedBlankId = null;
+    let blankCounter = 0;
+
+    const renderedLines = lines.map((l, lineIdx) => {
+      const tokens = l.text.split(/(\s+)/);
+      const htmlTokens = tokens.map((tok, tIdx) => {
+        if (!tok || /^\s+$/.test(tok)) return tok;
+        const m = tok.match(/^([^A-Za-z0-9]*)([A-Za-z]{3,})([^A-Za-z0-9]*)$/);
+        if (!m) return escapeHtml(tok);
+        const [, lead, core, trail] = m;
+        const low = core.toLowerCase();
+        const isAnswerWord = partAnswers.has(low);
+        const isStop = stopWords.has(low);
+        const r = lpDeterministicHash(`${lpState.clozeSeed}:${lpState.partIdx}:${lineIdx}:${tIdx}:${low}`);
+        let shouldBlank = false;
+        if (lpState.clozeLevel <= 0.16) {
+          shouldBlank = isAnswerWord || (!isStop && core.length >= 4 && r < 0.15);
+        } else if (lpState.clozeLevel <= 0.32) {
+          shouldBlank = isAnswerWord || (!isStop && r < 0.30);
+        } else {
+          shouldBlank = isAnswerWord || r < 0.48;
+        }
+        if (!shouldBlank) return escapeHtml(tok);
+
+        const bid = `lpb_${lineIdx}_${blankCounter++}`;
+        lpState.blanksMap[bid] = { answer: core, revealed: 0, filled: '', correct: false };
+        const wPx = Math.max(64, Math.min(148, core.length * 9 + 22));
+        return `${escapeHtml(lead)}<input type="text" data-lp-blank="${bid}" autocomplete="off" spellcheck="false" style="width:${wPx}px" class="inline-block mx-0.5 px-2 py-0.5 text-center text-xs font-semibold rounded border border-slate-400 bg-slate-50 focus:bg-white focus:border-blue-600 focus:outline-none transition" placeholder="${'_'.repeat(Math.min(core.length, 8))}" />${lpState.showClozeAnswers ? `<span class="text-[11px] font-bold text-purple-700 ml-0.5">(${escapeHtml(core)})</span>` : ''}${escapeHtml(trail)}`;
+      }).join('');
+
+      return `
+        <div data-lp-line="${lineIdx}" class="p-3 rounded-xl border border-slate-200 flex items-start justify-between gap-3">
+          <div class="flex-1 min-w-0 leading-[2.1]">
+            ${l.label ? `<span class="font-bold text-slate-900 mr-1.5">${escapeHtml(l.label)}:</span>` : ''}
+            <span>${htmlTokens}</span>
+          </div>
+          <button type="button" data-lp-replay-line="${lineIdx}" class="w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 text-slate-600 hover:text-blue-700 flex items-center justify-center shrink-0 mt-0.5 transition" title="Nghe lại câu này">
+            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    toolbar.innerHTML = `
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-semibold text-slate-600">Mức đục lỗ (1 từ/ô):</span>
+        <div class="inline-flex rounded-lg border border-slate-300 bg-slate-50 p-0.5 text-[11px] font-semibold">
+          <button type="button" data-lp-level="0.15" class="px-2.5 py-0.5 rounded ${lpState.clozeLevel <= 0.16 ? 'bg-slate-900 text-white' : 'text-slate-700'}">Dễ 15%</button>
+          <button type="button" data-lp-level="0.30" class="px-2.5 py-0.5 rounded ${lpState.clozeLevel > 0.16 && lpState.clozeLevel <= 0.32 ? 'bg-slate-900 text-white' : 'text-slate-700'}">Vừa 30%</button>
+          <button type="button" data-lp-level="0.50" class="px-2.5 py-0.5 rounded ${lpState.clozeLevel > 0.32 ? 'bg-slate-900 text-white' : 'text-slate-700'}">Khó 50%</button>
+        </div>
+        <button type="button" id="lp-btn-reroll" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold">Đổi ô trống</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span id="lp-cloze-score" class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200 font-bold text-[11px]">Đúng 0/${blankCounter} từ</span>
+        <button type="button" id="lp-btn-hint" class="px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold" title="Mở thêm 1 chữ cái cho ô đang chọn">Gợi ý (?)</button>
+        <button type="button" id="lp-btn-show-ans" class="px-2.5 py-1 rounded-lg border border-purple-300 ${lpState.showClozeAnswers ? 'bg-purple-600 text-white' : 'bg-purple-50 text-purple-800 hover:bg-purple-100'} font-semibold">${lpState.showClozeAnswers ? 'Ẩn đáp án' : 'Hiện đáp án'}</button>
+        <button type="button" id="lp-btn-reset-cloze" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold">Làm lại</button>
+      </div>
+    `;
+
+    area.innerHTML = renderedLines;
+    lpUpdateClozeScore();
+
+    toolbar.querySelectorAll('[data-lp-level]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        lpState.clozeLevel = parseFloat(btn.dataset.lpLevel);
+        renderListeningPracticeContent();
+      });
+    });
+    document.getElementById('lp-btn-reroll')?.addEventListener('click', () => {
+      lpState.clozeSeed++;
+      renderListeningPracticeContent();
+    });
+    document.getElementById('lp-btn-show-ans')?.addEventListener('click', () => {
+      lpState.showClozeAnswers = !lpState.showClozeAnswers;
+      renderListeningPracticeContent();
+    });
+    document.getElementById('lp-btn-reset-cloze')?.addEventListener('click', () => {
+      lpState.showClozeAnswers = false;
+      renderListeningPracticeContent();
+    });
+    document.getElementById('lp-btn-hint')?.addEventListener('click', () => {
+      const targetId = lpState.focusedBlankId || Object.keys(lpState.blanksMap).find(k => !lpState.blanksMap[k].correct);
+      if (!targetId || !lpState.blanksMap[targetId]) return;
+      const meta = lpState.blanksMap[targetId];
+      meta.revealed = Math.min(meta.answer.length, (meta.revealed || 0) + 1);
+      const inp = area.querySelector(`[data-lp-blank="${targetId}"]`);
+      if (inp) {
+        const prefix = meta.answer.slice(0, meta.revealed);
+        const rest = '_'.repeat(Math.max(0, meta.answer.length - meta.revealed));
+        inp.placeholder = prefix + rest;
+        if (!inp.value || inp.value.length < meta.revealed) inp.value = prefix;
+        inp.focus();
+        inp.dispatchEvent(new Event('input'));
+      }
+    });
+
+    area.querySelectorAll('[data-lp-replay-line]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        lpPlaySingleLine(parseInt(btn.dataset.lpReplayLine, 10), false);
+      });
+    });
+
+    const allInputs = [...area.querySelectorAll('[data-lp-blank]')];
+    allInputs.forEach((inp, idx) => {
+      const bid = inp.dataset.lpBlank;
+      inp.addEventListener('focus', () => { lpState.focusedBlankId = bid; });
+      inp.addEventListener('input', () => {
+        const meta = lpState.blanksMap[bid];
+        if (!meta) return;
+        const val = inp.value.trim().toLowerCase().replace(/[^a-z0-9'-]/g, '');
+        const ans = meta.answer.toLowerCase();
+        meta.filled = inp.value;
+        if (val === ans) {
+          meta.correct = true;
+          inp.value = meta.answer;
+          inp.readOnly = true;
+          inp.className = 'inline-block mx-0.5 px-2 py-0.5 text-center text-xs font-bold rounded border border-emerald-500 bg-emerald-100 text-emerald-900 focus:outline-none';
+          lpUpdateClozeScore();
+          const nextInp = allInputs.slice(idx + 1).find(el => !el.readOnly);
+          if (nextInp) nextInp.focus();
+        } else {
+          meta.correct = false;
+          inp.className = val && !ans.startsWith(val)
+            ? 'inline-block mx-0.5 px-2 py-0.5 text-center text-xs font-semibold rounded border border-red-400 bg-red-50 text-red-800 focus:outline-none'
+            : 'inline-block mx-0.5 px-2 py-0.5 text-center text-xs font-semibold rounded border border-blue-500 bg-white text-slate-900 focus:outline-none';
+          lpUpdateClozeScore();
+        }
+      });
+    });
+  }
+
+  function openListeningRepracticeModal(initialMode = 'readalong') {
+    const test = state.activeTest;
+    if (!test || test.module !== 'listening') {
+      showToast('Chế độ này chỉ dành cho đề Listening.', 'info');
+      return;
+    }
+    stopAudio();
+    lpStopAudio();
+    lpState.open = true;
+    lpState.mode = initialMode;
+    lpState.partIdx = state.activePartIdx || 0;
+    lpState.hideText = false;
+    lpState.showClozeAnswers = false;
+    lpState.activeLineIdx = -1;
+
+    document.getElementById('lp-modal-title').textContent = `Luyện lại: ${test.source || test.title}`;
+    const audioEl = document.getElementById('lp-audio-el');
+    const seekWrap = document.getElementById('lp-seek-wrap');
+    lpState.hasFileAudio = Boolean(test.audioUrl);
+    if (test.audioUrl && audioEl) {
+      seekWrap?.classList.remove('hidden');
+      resolvePlayableAudioUrl(test.audioUrl).then(url => {
+        if (url) {
+          audioEl.src = url;
+          audioEl.volume = state.audioVolume;
+          audioEl.playbackRate = parseFloat(document.getElementById('lp-speed-select')?.value || '1') || 1;
+        }
+      });
+    } else {
+      if (audioEl) audioEl.removeAttribute('src');
+      seekWrap?.classList.add('hidden');
+    }
+
+    lpApplyVolume(state.audioVolume);
+    renderListeningPracticeContent();
+    document.getElementById('modal-listening-practice')?.classList.remove('hidden');
+  }
 
   function reloadStateTests() {
     const deleted = new Set(safeGet(STORAGE_KEYS.DELETED_BUILTINS, []));
@@ -3603,6 +4923,7 @@ You should say:
   function init() {
     const tc = document.getElementById('toast-container');
     if (tc) tc.innerHTML = '';
+    deduplicateStoredTestsOnce();
     reloadStateTests();
     state.history = safeGet(STORAGE_KEYS.HISTORY, []);
     state.settings = Object.assign({ geminiKey: '' }, safeGet(STORAGE_KEYS.SETTINGS, {}));
@@ -3960,6 +5281,12 @@ You should say:
       return null;
     }
 
+    const dupFt = findDuplicateFullTest(lis, read, wr, '', '');
+    if (dupFt) {
+      showToast(`Bộ Full Test này đã tồn tại ("${dupFt.title}"), không tạo thêm bộ trùng.`, 'info');
+      return dupFt;
+    }
+
     if (combinedWrToSave) {
       const customTests = safeGet(STORAGE_KEYS.TESTS, []);
       customTests.push(combinedWrToSave);
@@ -4003,13 +5330,23 @@ You should say:
     const modeWrap = document.getElementById('lib-mode-toggle-wrap');
     if (modeWrap) modeWrap.classList.toggle('hidden', mod === 'fulltest');
 
+    const statusSelectHtml = `
+      <select id="lib-status-select" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white font-medium text-slate-700">
+        <option value="all" ${state.libStatus === 'all' ? 'selected' : ''}>Tất cả trạng thái</option>
+        <option value="todo" ${state.libStatus === 'todo' ? 'selected' : ''}>Chưa làm</option>
+        <option value="done" ${state.libStatus === 'done' ? 'selected' : ''}>Đã làm</option>
+      </select>
+    `;
+
     if (mod === 'fulltest') {
       bar.innerHTML = `
         <input type="search" id="lib-search-input" name="ielvo_lib_q" autocomplete="off" data-lpignore="true" readonly onfocus="this.removeAttribute('readonly')" value="${escapeHtml(state.libSearch)}" class="flex-1 min-w-[180px] rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:outline-none focus:border-blue-600" placeholder="Tìm Full Test theo tên hoặc nguồn..." />
+        ${statusSelectHtml}
         <button type="button" id="btn-auto-assemble-ft" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-blue-700 text-white text-xs font-semibold transition">Ghép tự động từ đề lẻ</button>
         <button type="button" id="btn-goto-import-ft" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition">+ Nạp file Full Test</button>
       `;
       document.getElementById('lib-search-input')?.addEventListener('input', e => { if (!e.target.matches(':focus')) { e.target.value = state.libSearch || ''; return; } state.libSearch = e.target.value; renderLibrary(false); });
+      document.getElementById('lib-status-select')?.addEventListener('change', e => { state.libStatus = e.target.value; renderLibrary(false); });
       document.getElementById('btn-auto-assemble-ft')?.addEventListener('click', autoAssembleFullTest);
       document.getElementById('btn-goto-import-ft')?.addEventListener('click', () => {
         switchHubTab('import');
@@ -4077,18 +5414,22 @@ You should say:
       `;
     }
 
+    html += statusSelectHtml;
     bar.innerHTML = html;
     document.getElementById('lib-search-input')?.addEventListener('input', e => { if (!e.target.matches(':focus')) { e.target.value = state.libSearch || ''; return; } state.libSearch = e.target.value; renderLibrary(false); });
     document.getElementById('lib-collection-select')?.addEventListener('change', e => { state.libCollection = e.target.value; renderLibrary(false); });
     document.getElementById('lib-type-select')?.addEventListener('change', e => { state.libType = e.target.value; renderLibrary(false); });
     document.getElementById('lib-topic-select')?.addEventListener('change', e => { state.libTopic = e.target.value; renderLibrary(false); });
     document.getElementById('lib-part-select')?.addEventListener('change', e => { state.libPart = e.target.value; renderLibrary(false); });
+    document.getElementById('lib-status-select')?.addEventListener('change', e => { state.libStatus = e.target.value; renderLibrary(false); });
   }
 
   function renderLibrary(rebuildFilters = true) {
+    renderStreakAndGoalBar();
     if (rebuildFilters) renderLibrarySubfilters();
     const container = document.getElementById('test-list-grid');
     const q = (state.libSearch || '').trim().toLowerCase();
+    const compIdx = getCurrentUserCompletionIndex();
     const badgeStyle = {
       reading: 'bg-blue-100 text-blue-800',
       listening: 'bg-purple-100 text-purple-800',
@@ -4098,6 +5439,9 @@ You should say:
 
     if (state.moduleFilter === 'fulltest') {
       const ftList = state.fullTests.filter(ft => {
+        const ftSt = getFullTestDoneStatus(ft, compIdx);
+        if (state.libStatus === 'done' && !ftSt.isDone) return false;
+        if (state.libStatus === 'todo' && ftSt.isDone) return false;
         if (!q) return true;
         const lTest = state.tests.find(t => t.id === ft.listeningId);
         const rTest = state.tests.find(t => t.id === ft.readingId);
@@ -4120,11 +5464,18 @@ You should say:
             const lLabel = lTest ? (lTest.source || lTest.title) : 'Không tìm thấy đề';
             const rLabel = rTest ? (rTest.source || rTest.title) : 'Không tìm thấy đề';
             const wLabel = wTest ? (wTest.promptTitle || wTest.source || wTest.title) : 'Không tìm thấy đề';
+            const ftSt = getFullTestDoneStatus(ft, compIdx);
+            const ftStatusPill = ftSt.isDone
+              ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Đã làm</span>'
+              : (ftSt.doneCount > 0 ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">Đang làm ${ftSt.doneCount}/${ftSt.totalCount}</span>` : '');
             return `
               <div class="bg-white rounded-xl border-2 border-slate-900 shadow-sm p-4 flex flex-col justify-between gap-3.5">
                 <div class="space-y-2.5">
                   <div class="flex items-center justify-between gap-2">
-                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase bg-slate-900 text-white">Full Test</span>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase bg-slate-900 text-white">Full Test</span>
+                      ${ftStatusPill}
+                    </div>
                     <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${originStyle[ft.origin] || 'bg-slate-100 text-slate-700'}">${originLabel[ft.origin] || 'Full Test'}</span>
                   </div>
                   <h4 class="font-bold text-slate-900 text-sm">${escapeHtml(ft.title)}</h4>
@@ -4155,6 +5506,7 @@ You should say:
           <div class="flex items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase ${badgeStyle[u.module] || 'bg-slate-100 text-slate-700'}">${u.unitBadge}</span>
+              ${u.isDone ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Đã làm</span>' : ''}
               ${u.countBadge ? `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-semibold">${escapeHtml(u.countBadge)}</span>` : ''}
               ${u.topic ? `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[11px] font-semibold">${escapeHtml(u.topic)}</span>` : ''}
             </div>
@@ -4177,6 +5529,9 @@ You should say:
       const units = [];
       list.forEach(t => {
         (t.parts || []).forEach((p, idx) => {
+          const isDone = isUnitDoneByCurrentUser(t, idx, compIdx);
+          if (state.libStatus === 'done' && !isDone) return;
+          if (state.libStatus === 'todo' && isDone) return;
           const coll = extractCollectionName(t.source);
           if (t.module === 'listening' || t.module === 'reading') {
             const pTags = getPartQuestionTypeTags(p, t.module);
@@ -4201,7 +5556,8 @@ You should say:
               topic: '',
               tags: pTags,
               btnLabel: t.module === 'reading' ? `Làm Passage ${pNum}` : `Làm Part ${pNum}`,
-              allowFullBtn: false
+              allowFullBtn: false,
+              isDone
             });
           } else if (t.module === 'writing') {
             const isT2 = p.taskNum === 2 || p.id === 'wt2' || /\b2\b/.test(p.label || '') || (p.minWords && p.minWords >= 200);
@@ -4227,7 +5583,8 @@ You should say:
               topic: wTopic,
               tags: [wType],
               btnLabel: isT2 ? 'Viết Task 2' : 'Viết Task 1',
-              allowFullBtn: (t.parts || []).length > 1
+              allowFullBtn: (t.parts || []).length > 1,
+              isDone
             });
           } else if (t.module === 'speaking') {
             const pNum = String(p.taskNum || (p.id === 'sp2' ? 2 : (p.id === 'sp3' ? 3 : idx + 1)));
@@ -4250,7 +5607,8 @@ You should say:
               topic: '',
               tags: [],
               btnLabel: `Luyện Part ${pNum}`,
-              allowFullBtn: (t.parts || []).length > 1
+              allowFullBtn: (t.parts || []).length > 1,
+              isDone
             });
           }
         });
@@ -4284,6 +5642,9 @@ You should say:
     }
 
     const filteredFull = tests.filter(t => {
+      const isDone = isTestDoneByCurrentUser(t, compIdx);
+      if (state.libStatus === 'done' && !isDone) return false;
+      if (state.libStatus === 'todo' && isDone) return false;
       const coll = extractCollectionName(t.source);
       const tags = getTestQuestionTypeTags(t);
       if ((t.module === 'listening' || t.module === 'reading') && state.libCollection !== 'all' && coll !== state.libCollection) return false;
@@ -4319,6 +5680,7 @@ You should say:
           ${list.map(t => {
             const tags = getTestQuestionTypeTags(t);
             const isSingle = (t.parts || []).length === 1;
+            const isDone = isTestDoneByCurrentUser(t, compIdx);
             const totalQ = (t.module === 'reading' || t.module === 'listening') ? getAllQuestions(t).length : 0;
             const cardTitle = isSingle
               ? getSinglePartDisplayTitle(t, t.parts[0], 0)
@@ -4332,8 +5694,9 @@ You should say:
               <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between gap-3.5 hover:border-slate-400 transition">
                 <div class="space-y-2">
                   <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
                       <span class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase ${badgeStyle[t.module] || 'bg-slate-100 text-slate-700'}">${t.module}</span>
+                      ${isDone ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Đã làm</span>' : ''}
                       ${countPill ? `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-semibold">${escapeHtml(countPill)}</span>` : ''}
                     </div>
                     ${t.source ? `<span class="text-xs font-semibold text-slate-500">${escapeHtml(t.source)}</span>` : ''}
@@ -4400,6 +5763,7 @@ You should say:
     }
 
     renderProgressChart();
+    renderHistoryWeaknessRadar();
 
     const list = document.getElementById('history-list');
     const filtered = state.history
@@ -4680,6 +6044,9 @@ You should say:
     state.secondsLeft = (test.durationMinutes || (test.module === 'speaking' ? 14 : 60)) * 60;
     state.elapsedSeconds = reviewAttempt ? (reviewAttempt.elapsedSeconds || 0) : 0;
     state.timerPaused = false;
+    state.tabSwitches = reviewAttempt ? (reviewAttempt.tabSwitches || 0) : 0;
+    state.partSeconds = {};
+    (test.parts || []).forEach((_, idx) => { state.partSeconds[idx] = 0; });
 
     const firstQ = getAllQuestions(test)[0];
     state.activeQuestionId = firstQ ? firstQ.id : null;
@@ -4703,6 +6070,9 @@ You should say:
     renderNotesDrawer();
 
     if (!state.reviewMode) {
+      if (state.strictExamMode) {
+        try { if (document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
+      }
       startTimer();
       if (test.module === 'listening') {
         startContinuousListeningAudio(test);
@@ -4759,10 +6129,19 @@ You should say:
       submitBtn.textContent = 'Finish section';
       submitBtn.className = 'px-3.5 py-1.5 rounded-xs bg-slate-900 hover:bg-emerald-700 text-white font-semibold transition cursor-pointer';
     }
+    const lockControls = (isFT || (state.strictExamMode && !isRev));
     const rateWrap = document.getElementById('setting-tts-rate-wrap');
-    if (rateWrap) rateWrap.classList.toggle('hidden', isFT);
+    if (rateWrap) rateWrap.classList.toggle('hidden', lockControls);
+    const pracAudioWrap = document.getElementById('audio-practice-controls');
+    if (pracAudioWrap) pracAudioWrap.classList.toggle('hidden', lockControls);
+    const strictBadge = document.getElementById('exam-strict-badge');
+    if (strictBadge) {
+      strictBadge.classList.toggle('hidden', !(state.strictExamMode && !isRev));
+      strictBadge.textContent = `Strict: ${state.tabSwitches || 0} chuyển tab`;
+    }
     document.getElementById('btn-view-summary').classList.toggle('hidden', !isRev);
     document.getElementById('btn-toggle-transcript').classList.toggle('hidden', !(isRev && state.activeTest.module === 'listening'));
+    document.getElementById('btn-exam-listening-repractice')?.classList.toggle('hidden', !(isRev && state.activeTest.module === 'listening'));
     document.getElementById('review-flag-wrap').classList.toggle('hidden', isRev || state.activeTest.module === 'writing');
   }
 
@@ -4773,6 +6152,8 @@ You should say:
       if (state.timerPaused || state.reviewMode) return;
       state.secondsLeft = Math.max(0, state.secondsLeft - 1);
       state.elapsedSeconds++;
+      const pIdx = state.activePartIdx || 0;
+      state.partSeconds[pIdx] = (state.partSeconds[pIdx] || 0) + 1;
       updateTimerDisplay();
       if (state.secondsLeft === 0) {
         stopTimer();
@@ -4878,6 +6259,7 @@ You should say:
       const words = countWords(currentText);
       rightPane.innerHTML = `
         <div class="flex flex-col gap-2.5 pb-10">
+          <div id="wr-lexi-vocab-strip" class="hidden"></div>
           <textarea id="writing-editor" spellcheck="false" ${state.reviewMode ? 'readonly' : ''} class="w-full min-h-[300px] sm:min-h-[380px] border-[1.5px] border-slate-600 rounded-sm p-4 text-[15px] leading-[1.7] focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 resize-y exam-theme-bg transition" placeholder="">${escapeHtml(currentText)}</textarea>
           <div class="flex items-center justify-end text-sm font-medium exam-theme-text">
             Word count: <span id="writing-word-count" class="ml-1.5 font-bold tabular-nums">${words}</span>
@@ -4885,6 +6267,11 @@ You should say:
         </div>
       `;
       bindWritingEditor(part);
+      const wrTopicSeed = `${test.topic || ''} ${test.promptTitle || ''} ${part.instructions || ''}`;
+      renderActiveLexiVocabStrip('wr-lexi-vocab-strip', wrTopicSeed, currentText);
+      document.getElementById('writing-editor')?.addEventListener('input', e => {
+        renderActiveLexiVocabStrip('wr-lexi-vocab-strip', wrTopicSeed, e.target.value);
+      });
       return;
     }
 
@@ -4953,6 +6340,7 @@ You should say:
 
             ${!state.reviewMode ? `
               <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btn-sp-flow-toggle" class="px-2.5 py-2 rounded-lg border text-[11px] font-bold transition ${state.speakingFlowMode ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-slate-100'}" title="Tự động chuyển mượt từ Part 1 -> 1 phút chuẩn bị Part 2 -> Part 3 -> Nộp bài">Thi liên hoàn: ${state.speakingFlowMode ? 'BẬT' : 'Tắt'}</button>
                 ${pNum === 2 && state.speakingPhase === 'idle' ? `
                   <button type="button" id="btn-sp-prep" class="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold">Bắt đầu 1 phút chuẩn bị</button>
                 ` : ''}
@@ -4978,6 +6366,7 @@ You should say:
             ` : '<div class="text-[11px] text-slate-500">Chưa có bản ghi âm cho câu này. Bấm "Bắt đầu ghi âm" để trả lời.</div>'}
           </div>
 
+          <div id="sp-lexi-vocab-strip" class="hidden"></div>
           <!-- Notes / Outline -->
           <div class="space-y-1.5">
             <div class="text-xs font-bold uppercase tracking-wider exam-theme-muted">Ghi chú dàn ý / Transcript (${escapeHtml(part.label)})</div>
@@ -4993,6 +6382,13 @@ You should say:
           state.speakingQIdx = parseInt(btn.dataset.spQidx, 10);
           renderExamPart();
         });
+      });
+      const spTopicSeed = `${spTopic || ''} ${test.topic || ''} ${part.cueCard || (part.questionsText || []).join(' ')}`;
+      renderActiveLexiVocabStrip('sp-lexi-vocab-strip', spTopicSeed, notesVal);
+      document.getElementById('btn-sp-flow-toggle')?.addEventListener('click', () => {
+        state.speakingFlowMode = !state.speakingFlowMode;
+        renderExamPart();
+        showToast(state.speakingFlowMode ? 'Đã bật Thi liên hoàn (P1 -> P2 chuẩn bị 1p -> P3 tự động).' : 'Đã tắt Thi liên hoàn.', 'info');
       });
       document.getElementById('btn-sp-prep')?.addEventListener('click', () => startSpeakingPart2Prep(part));
       document.getElementById('btn-sp-record')?.addEventListener('click', () => startSpeakingRecording(part, curQIdx, pNum));
@@ -5011,6 +6407,7 @@ You should say:
           state.answers[part.id] = spInp.value;
           const wcEl = document.getElementById('speaking-word-count');
           if (wcEl) wcEl.textContent = countWords(spInp.value);
+          renderActiveLexiVocabStrip('sp-lexi-vocab-strip', spTopicSeed, spInp.value);
           renderInsperaBottomNav();
         });
       }
@@ -5579,6 +6976,7 @@ You should say:
                 ${isNumericId ? `
                   <div class="flex items-center gap-1.5">
                     <button type="button" data-locate-evidence="${q.id}" class="px-2 py-0.5 rounded bg-amber-200 hover:bg-amber-300 text-slate-900 font-semibold">Xem dẫn chứng</button>
+                    ${state.activeTest?.module === 'listening' ? `<button type="button" data-dictation-q="${q.id}" class="px-2 py-0.5 rounded bg-purple-100 hover:bg-purple-200 text-purple-900 font-semibold">Chép chính tả</button>` : ''}
                     <button type="button" data-ai-explain="${q.id}" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-blue-700 text-white font-semibold">Giải thích sâu</button>
                   </div>
                 ` : ''}
@@ -5649,6 +7047,7 @@ You should say:
               <span>Đáp án đúng: <strong class="text-emerald-800">${escapeHtml(q.answer || 'Chưa có')}</strong></span>
               <div class="flex gap-1.5">
                 <button type="button" data-locate-evidence="${q.id}" class="px-2 py-0.5 rounded bg-amber-200 hover:bg-amber-300 text-slate-900 font-semibold">Xem dẫn chứng</button>
+                ${state.activeTest?.module === 'listening' ? `<button type="button" data-dictation-q="${q.id}" class="px-2 py-0.5 rounded bg-purple-100 hover:bg-purple-200 text-purple-900 font-semibold">Chép chính tả</button>` : ''}
                 <button type="button" data-ai-explain="${q.id}" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-blue-700 text-white font-semibold">Giải thích sâu</button>
               </div>
             </div>
@@ -5764,6 +7163,11 @@ You should say:
       document.getElementById('transcript-drawer').classList.remove('hidden');
       renderTranscriptDrawer(state.activeTest.parts[state.activePartIdx]);
       container = document.getElementById('transcript-body');
+      const audioEl = document.getElementById('custom-audio-el');
+      if (state.activeTest.audioUrl && audioEl && audioEl.src && typeof q.audioTimestamp === 'number') {
+        audioEl.currentTime = Math.max(0, q.audioTimestamp - 2);
+        audioEl.play().catch(() => {});
+      }
     } else {
       state.mobilePane = 'left';
       syncMobilePanes();
@@ -6125,11 +7529,28 @@ You should say:
       return;
     }
     const qList = part.cueCard ? [part.cueCard] : (part.questionsText || []);
+    let advanced = false;
     if (qIdx + 1 < qList.length) {
       state.speakingQIdx = qIdx + 1;
+      advanced = true;
     } else if (state.activePartIdx + 1 < test.parts.length) {
       state.activePartIdx++;
       state.speakingQIdx = 0;
+      advanced = true;
+    }
+    if (advanced && state.speakingFlowMode && !state.reviewMode) {
+      const nextPart = test.parts[state.activePartIdx];
+      const nextPNum = nextPart.taskNum || (nextPart.id === 'sp2' ? 2 : (nextPart.id === 'sp3' ? 3 : state.activePartIdx + 1));
+      setTimeout(() => {
+        if (!state.speakingFlowMode || state.reviewMode || state.activeTest?.module !== 'speaking') return;
+        if (nextPNum === 2 && nextPart.cueCard) {
+          showToast('Tự động chuyển sang Part 2 - Bắt đầu 1 phút chuẩn bị!', 'info');
+          startSpeakingPart2Prep(nextPart);
+        } else {
+          showToast(`Tự động chuyển sang ${nextPart.label} - Câu ${state.speakingQIdx + 1}`, 'info');
+          startSpeakingRecording(nextPart, state.speakingQIdx, nextPNum);
+        }
+      }, 1100);
     }
   }
 
@@ -6203,6 +7624,12 @@ You should say:
       wordCount: totalWords,
       recordingKeys,
       elapsedSeconds: state.elapsedSeconds,
+      partSeconds: Object.assign({}, state.partSeconds),
+      partLabels: (test.parts || []).map((p, i) => p.label || `Part ${i + 1}`),
+      typeStats: Object.assign({}, typeStats),
+      tabSwitches: state.tabSwitches || 0,
+      strictMode: Boolean(state.strictExamMode),
+      timestamp: Date.now(),
       dateStr: new Date().toLocaleString('vi-VN'),
       answers: Object.assign({}, state.answers)
     };
@@ -6214,6 +7641,7 @@ You should say:
     if (state.history.length > 80) state.history.pop();
     safeSet(STORAGE_KEYS.HISTORY, state.history);
     onExamSubmittedClassroomSync(record);
+    renderLibrary(false);
 
     if (state.fullTestMode) {
       state.fullTestSession[test.module] = record;
@@ -6298,6 +7726,35 @@ You should say:
 
     const body = document.getElementById('results-page-body');
     const test = state.activeTest;
+    document.getElementById('btn-results-listening-repractice')?.classList.toggle('hidden', record.module !== 'listening');
+
+    const pacingEntries = (record.partLabels || []).map((lbl, idx) => ({
+      label: lbl,
+      sec: (record.partSeconds && record.partSeconds[idx]) || 0
+    })).filter(x => x.sec > 0);
+    const pacingCardHtml = (pacingEntries.length > 0 || (record.strictMode && record.tabSwitches > 0)) ? `
+      <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Phân bổ thời gian từng phần (Pacing Tracker)</span>
+          ${record.strictMode ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${record.tabSwitches > 0 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'}">Strict Mode: ${record.tabSwitches || 0} lần chuyển tab</span>` : ''}
+        </div>
+        ${pacingEntries.length ? `
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
+            ${pacingEntries.map((pe, i) => {
+              const targetSec = record.module === 'writing' ? (i === 0 ? 1200 : 2400) : (record.module === 'reading' ? 1200 : 480);
+              const over = pe.sec > targetSec;
+              return `
+                <div class="rounded-lg border ${over ? 'border-amber-300 bg-amber-50/70' : 'border-slate-200 bg-slate-50'} p-3">
+                  <div class="text-[11px] font-semibold text-slate-600 truncate">${escapeHtml(pe.label)}</div>
+                  <div class="text-lg font-extrabold ${over ? 'text-amber-800' : 'text-slate-900'} mt-0.5 tabular-nums">${formatTime(pe.sec)}</div>
+                  ${over ? '<div class="text-[10px] font-semibold text-amber-700 mt-0.5">Vượt mốc khuyến nghị</div>' : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : ''}
+      </div>
+    ` : '';
 
     let mainContent = '';
     if (record.module === 'listening' || record.module === 'reading') {
@@ -6431,6 +7888,7 @@ You should say:
         <span class="text-xs text-slate-500">${escapeHtml(record.dateStr)}</span>
       </div>
       ${mainContent}
+      ${pacingCardHtml}
     `;
 
     body.querySelectorAll('[data-res-grade-wr]').forEach(btn => {
@@ -6606,9 +8064,24 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
         if (!playableUrl) return;
         audioEl.src = playableUrl;
         audioEl.volume = state.audioVolume;
-        audioEl.playbackRate = state.fullTestMode ? 1.0 : parseFloat(document.getElementById('tts-rate-select')?.value || '1');
-        audioEl.onplay = () => { if (statusEl) statusEl.textContent = 'Audio đang phát liên tục'; };
-        audioEl.onended = () => { if (statusEl) statusEl.textContent = 'Hết audio - 2 phút kiểm tra bài'; };
+        audioEl.muted = state.audioVolume <= 0;
+        const selSpeed = parseFloat(document.getElementById('audio-inline-speed')?.value || document.getElementById('tts-rate-select')?.value || '1') || 1;
+        audioEl.playbackRate = (state.fullTestMode || state.strictExamMode) ? 1.0 : selSpeed;
+        audioEl.onplay = () => {
+          if (statusEl) statusEl.textContent = 'Audio đang phát';
+          document.getElementById('audio-icon-pause')?.classList.remove('hidden');
+          document.getElementById('audio-icon-play')?.classList.add('hidden');
+        };
+        audioEl.onpause = () => {
+          if (!audioEl.ended && statusEl) statusEl.textContent = 'Đã tạm dừng';
+          document.getElementById('audio-icon-pause')?.classList.add('hidden');
+          document.getElementById('audio-icon-play')?.classList.remove('hidden');
+        };
+        audioEl.onended = () => {
+          if (statusEl) statusEl.textContent = 'Hết audio - 2 phút kiểm tra bài';
+          document.getElementById('audio-icon-pause')?.classList.add('hidden');
+          document.getElementById('audio-icon-play')?.classList.remove('hidden');
+        };
         audioEl.play().catch(() => {
           if (statusEl) statusEl.textContent = 'Bấm bất kỳ để bắt đầu audio';
         });
@@ -6873,6 +8346,8 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
     if (resView && !resView.classList.contains('hidden') && resView.contains(target)) return true;
     const transBody = document.getElementById('transcript-body');
     if (transBody && transBody.contains(target)) return true;
+    const lpArea = document.getElementById('lp-transcript-area');
+    if (lpArea && lpArea.contains(target)) return true;
     const leftPane = document.getElementById('left-pane');
     const rightPane = document.getElementById('right-pane');
     if (state.reviewMode && ((leftPane && leftPane.contains(target)) || (rightPane && rightPane.contains(target)))) return true;
@@ -7881,8 +9356,28 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
       readTest = Object.assign({}, readTest, { id: `ft-read-${ts}`, module: 'reading', title: 'IELTS Academic Reading', source: readTest.source || ftSource, durationMinutes: readTest.durationMinutes || 60, isBuiltin: false, fromFullTest: true });
       wrTest = Object.assign({}, wrTest, { id: `ft-wr-${ts}`, module: 'writing', title: 'IELTS Academic Writing', source: wrTest.source || ftSource, promptTitle: wrTest.promptTitle || suggestWritingTitle(wrTest.parts[0]?.instructions, wrTest.parts[1]?.instructions, ftSource, wrTest.topic), durationMinutes: wrTest.durationMinutes || 60, isBuiltin: false, fromFullTest: true });
 
+      const dupFt = findDuplicateFullTest(lisTest, readTest, wrTest, ftTitle, ftSource);
+      if (dupFt) {
+        state.activeFullTestId = dupFt.id;
+        state.moduleFilter = 'fulltest';
+        document.querySelectorAll('.filter-chip').forEach(c => {
+          c.className = c.dataset.filter === 'fulltest'
+            ? 'filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white'
+            : 'filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50';
+        });
+        switchHubTab('library');
+        renderLibrary(true);
+        showToast(`Full Test "${dupFt.title}" đã tồn tại trong Kho đề (không thêm bộ trùng).`, 'info');
+        return;
+      }
+
       const customTests = safeGet(STORAGE_KEYS.TESTS, []);
-      customTests.push(lisTest, readTest, wrTest);
+      const existingLis = findDuplicateTest(lisTest, state.tests, { matchFromFullTest: true });
+      const existingRead = findDuplicateTest(readTest, state.tests, { matchFromFullTest: true });
+      const existingWr = findDuplicateTest(wrTest, state.tests, { matchFromFullTest: true });
+      if (!existingLis) customTests.push(lisTest);
+      if (!existingRead) customTests.push(readTest);
+      if (!existingWr) customTests.push(wrTest);
       safeSet(STORAGE_KEYS.TESTS, customTests);
       reloadStateTests();
 
@@ -7891,9 +9386,9 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
         title: ftTitle,
         source: ftSource,
         origin: 'file',
-        listeningId: lisTest.id,
-        readingId: readTest.id,
-        writingId: wrTest.id,
+        listeningId: existingLis ? existingLis.id : lisTest.id,
+        readingId: existingRead ? existingRead.id : readTest.id,
+        writingId: existingWr ? existingWr.id : wrTest.id,
         createdAt: new Date().toISOString()
       };
       const customFullTests = safeGet(STORAGE_KEYS.FULLTESTS, []);
@@ -8215,6 +9710,16 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
   function saveImportedTest(startNow) {
     if (!state.importedDraft) return;
     const target = state.importedDraft;
+    const dupTest = findDuplicateTest(target, state.tests);
+    if (dupTest) {
+      state.importedDraft = null;
+      document.getElementById('import-preview-card').classList.add('hidden');
+      const dupLabel = dupTest.promptTitle || dupTest.source || dupTest.title;
+      showToast(`Đề "${dupLabel}" đã tồn tại trong Kho đề (không thêm bộ trùng).`, 'info');
+      if (startNow) startExam(dupTest.id);
+      else switchHubTab('library');
+      return;
+    }
     const custom = safeGet(STORAGE_KEYS.TESTS, []);
     const list = Array.isArray(custom) ? custom : [];
     list.unshift(target);
@@ -8505,7 +10010,8 @@ NGUYÊN TẮC CHẤM BẮT BUỘC:
   "fixes": [
     { "original": "cụm/câu mắc lỗi hệ thống hoặc diễn đạt gượng", "better": "cách sửa tự nhiên hơn", "reason": "giải thích ngắn gọn bản chất lỗi" }
   ],
-  "upgrades": ["Câu nâng cấp tự nhiên chuẩn Band 8.0-9.0 số 1", "Câu nâng cấp tự nhiên chuẩn Band 8.0-9.0 số 2"]
+  "upgrades": ["Câu nâng cấp tự nhiên chuẩn Band 8.0-9.0 số 1", "Câu nâng cấp tự nhiên chuẩn Band 8.0-9.0 số 2"],
+  "upgradedEssay": "Viết lại trọn vẹn bài làm của thí sinh lên mức Band 8.0-8.5, giữ nguyên mạch ý chính nhưng sửa toàn bộ lỗi ngữ pháp và nâng cấp collocation tự nhiên."
 }
 
 Đề bài (IELTS Writing ${isT2 ? 'Task 2' : 'Task 1'} - tối thiểu ${part.minWords || (isT2 ? 250 : 150)} từ):
@@ -8543,7 +10049,9 @@ ${essay}`;
         logicReview: parsed.logicReview || '',
         criteria: normCriteria,
         fixes: Array.isArray(parsed.fixes) ? parsed.fixes : [],
-        upgrades: Array.isArray(parsed.upgrades) ? parsed.upgrades : []
+        upgrades: Array.isArray(parsed.upgrades) ? parsed.upgrades : [],
+        originalEssay: essay,
+        upgradedEssay: String(parsed.upgradedEssay || '').trim()
       };
 
       const rec = state.history.find(h => h.id === state.activeRecordId);
@@ -8614,10 +10122,248 @@ ${essay}`;
           ${g.upgrades.map(u => `<div class="text-[11px] text-slate-700 leading-relaxed">- ${escapeHtml(u)}</div>`).join('')}
         </div>
       ` : ''}
+      ${g.upgradedEssay && g.originalEssay ? `
+        <div class="bg-white border border-emerald-200 rounded p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-emerald-900">So sánh bài gốc vs. Bản nâng cấp Band 8.0+</span>
+            <div class="inline-flex rounded border border-slate-200 overflow-hidden text-[10px] font-semibold">
+              <button type="button" data-diff-mode="inline" class="px-2 py-0.5 bg-slate-900 text-white">Diff trực tiếp</button>
+              <button type="button" data-diff-mode="split" class="px-2 py-0.5 bg-white text-slate-700">2 cột song song</button>
+            </div>
+          </div>
+          <div data-diff-view="inline" class="text-[11px] leading-relaxed text-slate-800 bg-slate-50 rounded p-2.5 border border-slate-100">${buildWordDiffHtml(g.originalEssay, g.upgradedEssay)}</div>
+          <div data-diff-view="split" class="hidden grid grid-cols-1 md:grid-cols-2 gap-2.5 text-[11px] leading-relaxed">
+            <div class="bg-red-50/50 border border-red-200 rounded p-2.5">
+              <div class="font-bold text-red-800 mb-1">Bài gốc của bạn</div>
+              <div class="whitespace-pre-line text-slate-700">${escapeHtml(g.originalEssay)}</div>
+            </div>
+            <div class="bg-emerald-50/50 border border-emerald-200 rounded p-2.5">
+              <div class="font-bold text-emerald-800 mb-1">Bản nâng cấp Band 8.0+</div>
+              <div class="whitespace-pre-line text-slate-800">${escapeHtml(g.upgradedEssay)}</div>
+            </div>
+          </div>
+        </div>
+      ` : ''}
     `;
+    el.querySelectorAll('[data-diff-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.diffMode;
+        const wrap = btn.closest('.border-emerald-200');
+        if (!wrap) return;
+        wrap.querySelectorAll('[data-diff-mode]').forEach(b => {
+          b.className = b.dataset.diffMode === mode ? 'px-2 py-0.5 bg-slate-900 text-white' : 'px-2 py-0.5 bg-white text-slate-700';
+        });
+        wrap.querySelector('[data-diff-view="inline"]')?.classList.toggle('hidden', mode !== 'inline');
+        wrap.querySelector('[data-diff-view="split"]')?.classList.toggle('hidden', mode !== 'split');
+      });
+    });
   }
 
   function bindGlobalEvents() {
+
+
+    // Listening Re-practice Modal listeners
+    document.getElementById('btn-results-listening-repractice')?.addEventListener('click', () => openListeningRepracticeModal('readalong'));
+    document.getElementById('btn-exam-listening-repractice')?.addEventListener('click', () => openListeningRepracticeModal('readalong'));
+    document.getElementById('btn-close-lp-modal')?.addEventListener('click', () => {
+      lpStopAudio();
+      lpState.open = false;
+      document.getElementById('modal-listening-practice')?.classList.add('hidden');
+    });
+    document.getElementById('modal-listening-practice')?.addEventListener('click', e => {
+      if (e.target.id === 'modal-listening-practice') {
+        lpStopAudio();
+        lpState.open = false;
+        e.target.classList.add('hidden');
+      }
+    });
+    document.querySelectorAll('.lp-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        lpState.mode = btn.dataset.lpMode;
+        renderListeningPracticeContent();
+      });
+    });
+    document.getElementById('lp-btn-play')?.addEventListener('click', () => {
+      const audioEl = document.getElementById('lp-audio-el');
+      if (lpState.hasFileAudio && audioEl && audioEl.src) {
+        if (audioEl.paused) {
+          audioEl.playbackRate = parseFloat(document.getElementById('lp-speed-select')?.value || '1') || 1;
+          audioEl.play().catch(() => {});
+          lpSetPlayIcon(true);
+        } else {
+          audioEl.pause();
+          lpSetPlayIcon(false);
+        }
+      } else {
+        if (lpState.ttsPlaying) {
+          lpStopAudio();
+        } else {
+          lpPlaySingleLine(Math.max(0, lpState.activeLineIdx >= 0 ? lpState.activeLineIdx : 0), false);
+        }
+      }
+    });
+    document.getElementById('lp-btn-rew5')?.addEventListener('click', () => {
+      const audioEl = document.getElementById('lp-audio-el');
+      if (lpState.hasFileAudio && audioEl && audioEl.src) {
+        audioEl.currentTime = Math.max(0, (audioEl.currentTime || 0) - 5);
+      } else {
+        lpPlaySingleLine(Math.max(0, (lpState.activeLineIdx || 0) - 1), false);
+      }
+    });
+    document.getElementById('lp-btn-fwd5')?.addEventListener('click', () => {
+      const audioEl = document.getElementById('lp-audio-el');
+      if (lpState.hasFileAudio && audioEl && audioEl.src) {
+        const dur = isFinite(audioEl.duration) ? audioEl.duration : (audioEl.currentTime + 5);
+        audioEl.currentTime = Math.min(dur, (audioEl.currentTime || 0) + 5);
+      } else {
+        const lines = lpGetCurrentPartLines();
+        lpPlaySingleLine(Math.min(Math.max(0, lines.length - 1), (lpState.activeLineIdx || 0) + 1), false);
+      }
+    });
+    document.getElementById('lp-speed-select')?.addEventListener('change', e => {
+      const rate = parseFloat(e.target.value) || 1;
+      const audioEl = document.getElementById('lp-audio-el');
+      if (audioEl) audioEl.playbackRate = rate;
+    });
+    document.getElementById('lp-btn-mute')?.addEventListener('click', () => {
+      lpApplyVolume(state.audioVolume > 0 ? 0 : (lpState.lastVol || 1));
+    });
+    ['input', 'change'].forEach(ev => {
+      document.getElementById('lp-vol-slider')?.addEventListener(ev, e => lpApplyVolume(parseFloat(e.target.value)));
+    });
+    const lpAudioEl = document.getElementById('lp-audio-el');
+    if (lpAudioEl) {
+      lpAudioEl.addEventListener('timeupdate', () => {
+        const cur = lpAudioEl.currentTime || 0;
+        const dur = isFinite(lpAudioEl.duration) && lpAudioEl.duration > 0 ? lpAudioEl.duration : 0;
+        const curEl = document.getElementById('lp-time-cur');
+        const durEl = document.getElementById('lp-time-dur');
+        const seekBar = document.getElementById('lp-seek-bar');
+        if (curEl) curEl.textContent = formatTime(Math.floor(cur));
+        if (durEl) durEl.textContent = formatTime(Math.floor(dur));
+        if (seekBar && dur > 0) seekBar.value = String((cur / dur) * 100);
+        // Sync active line highlight proportionally
+        const lines = lpGetCurrentPartLines();
+        if (dur > 0 && lines.length) {
+          const ratio = cur / dur;
+          const totalChars = lines.reduce((a, l) => a + l.text.length, 0) || 1;
+          let acc = 0;
+          let targetIdx = 0;
+          for (let i = 0; i < lines.length; i++) {
+            acc += lines[i].text.length;
+            if (acc / totalChars >= ratio) { targetIdx = i; break; }
+          }
+          if (targetIdx !== lpState.activeLineIdx) lpHighlightLine(targetIdx);
+        }
+      });
+      lpAudioEl.addEventListener('ended', () => lpSetPlayIcon(false));
+      document.getElementById('lp-seek-bar')?.addEventListener('input', e => {
+        const dur = isFinite(lpAudioEl.duration) ? lpAudioEl.duration : 0;
+        if (dur > 0) lpAudioEl.currentTime = (parseFloat(e.target.value) / 100) * dur;
+      });
+    }
+
+    // Close 1-page student report modal
+    document.getElementById('btn-close-stu-report')?.addEventListener('click', () => {
+      document.getElementById('modal-student-report')?.classList.add('hidden');
+    });
+    document.getElementById('modal-student-report')?.addEventListener('click', e => {
+      if (e.target.id === 'modal-student-report') e.target.classList.add('hidden');
+    });
+
+    // Listening practice controls (-5s, Play/Pause icon, +5s, speed 0.85x-2.0x, volume)
+    function setPlayPauseIcon(isPlaying) {
+      document.getElementById('audio-icon-pause')?.classList.toggle('hidden', !isPlaying);
+      document.getElementById('audio-icon-play')?.classList.toggle('hidden', isPlaying);
+    }
+
+    let lastNonZeroVol = 1;
+    function applyAudioVolume(vol) {
+      const clamped = Math.max(0, Math.min(1, Math.round(vol * 20) / 20));
+      state.audioVolume = clamped;
+      if (clamped > 0) lastNonZeroVol = clamped;
+      const audioEl = document.getElementById('custom-audio-el');
+      if (audioEl) {
+        audioEl.volume = clamped;
+        audioEl.muted = clamped === 0;
+      }
+      const slider = document.getElementById('audio-volume-slider');
+      if (slider) slider.value = String(clamped);
+      const pctEl = document.getElementById('audio-vol-pct');
+      if (pctEl) pctEl.textContent = `${Math.round(clamped * 100)}%`;
+      document.getElementById('audio-icon-vol-on')?.classList.toggle('hidden', clamped === 0);
+      document.getElementById('audio-icon-vol-off')?.classList.toggle('hidden', clamped > 0);
+    }
+
+    document.getElementById('btn-audio-rewind-5')?.addEventListener('click', () => {
+      if ((state.fullTestMode || state.strictExamMode) && !state.reviewMode) return;
+      const audioEl = document.getElementById('custom-audio-el');
+      if (audioEl && audioEl.src) {
+        audioEl.currentTime = Math.max(0, (audioEl.currentTime || 0) - 5);
+      } else {
+        showToast('Tua -5s hoạt động với file audio Listening đã tải lên.', 'info');
+      }
+    });
+    document.getElementById('btn-audio-forward-5')?.addEventListener('click', () => {
+      if ((state.fullTestMode || state.strictExamMode) && !state.reviewMode) return;
+      const audioEl = document.getElementById('custom-audio-el');
+      if (audioEl && audioEl.src) {
+        const dur = isFinite(audioEl.duration) ? audioEl.duration : (audioEl.currentTime + 5);
+        audioEl.currentTime = Math.min(dur, (audioEl.currentTime || 0) + 5);
+      } else {
+        showToast('Tua +5s hoạt động với file audio Listening đã tải lên.', 'info');
+      }
+    });
+    document.getElementById('btn-audio-play-pause')?.addEventListener('click', () => {
+      if ((state.fullTestMode || state.strictExamMode) && !state.reviewMode) return;
+      const audioEl = document.getElementById('custom-audio-el');
+      if (audioEl && audioEl.src) {
+        if (audioEl.paused) { audioEl.play().catch(() => {}); setPlayPauseIcon(true); }
+        else { audioEl.pause(); setPlayPauseIcon(false); }
+      } else if ('speechSynthesis' in window) {
+        if (window.speechSynthesis.paused) { window.speechSynthesis.resume(); setPlayPauseIcon(true); }
+        else if (window.speechSynthesis.speaking) { window.speechSynthesis.pause(); setPlayPauseIcon(false); }
+      }
+    });
+    document.getElementById('audio-inline-speed')?.addEventListener('change', e => {
+      if ((state.fullTestMode || state.strictExamMode) && !state.reviewMode) { e.target.value = '1'; return; }
+      const rate = parseFloat(e.target.value) || 1;
+      const audioEl = document.getElementById('custom-audio-el');
+      if (audioEl) audioEl.playbackRate = rate;
+      const ttsSel = document.getElementById('tts-rate-select');
+      if (ttsSel) ttsSel.value = String(rate);
+      showToast(`Tốc độ nghe: ${rate}x`, 'info');
+    });
+    document.getElementById('tts-rate-select')?.addEventListener('change', e => {
+      if ((state.fullTestMode || state.strictExamMode) && !state.reviewMode) { e.target.value = '1'; return; }
+      const rate = parseFloat(e.target.value) || 1;
+      const audioEl = document.getElementById('custom-audio-el');
+      if (audioEl) audioEl.playbackRate = rate;
+      const inl = document.getElementById('audio-inline-speed');
+      if (inl) inl.value = String(rate);
+    });
+    document.getElementById('btn-audio-mute')?.addEventListener('click', () => {
+      applyAudioVolume(state.audioVolume > 0 ? 0 : (lastNonZeroVol || 1));
+    });
+    document.getElementById('btn-audio-vol-down')?.addEventListener('click', () => {
+      applyAudioVolume((state.audioVolume || 0) - 0.1);
+    });
+    document.getElementById('btn-audio-vol-up')?.addEventListener('click', () => {
+      applyAudioVolume((state.audioVolume || 0) + 0.1);
+    });
+
+    // Strict Mode tab-switch tracker
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) return;
+      const inExam = !document.getElementById('view-exam')?.classList.contains('hidden');
+      if (inExam && state.strictExamMode && !state.reviewMode && state.activeTest) {
+        state.tabSwitches = (state.tabSwitches || 0) + 1;
+        const badge = document.getElementById('exam-strict-badge');
+        if (badge) badge.textContent = `Strict: ${state.tabSwitches} chuyển tab`;
+        showToast(`Cảnh báo Phòng thi nghiêm ngặt: Đã ghi nhận chuyển tab lần ${state.tabSwitches}.`, 'error');
+      }
+    });
+
     // Hub
     document.querySelectorAll('.hub-tab-btn').forEach(b => b.addEventListener('click', () => switchHubTab(b.dataset.hubTab)));
     document.getElementById('btn-goto-import').addEventListener('click', () => switchHubTab('import'));
@@ -8998,6 +10744,7 @@ ${essay}`;
         state.history = [];
         safeSet(STORAGE_KEYS.HISTORY, []);
         renderHistory();
+        renderLibrary(false);
       });
     });
     document.getElementById('btn-save-settings').addEventListener('click', () => {
@@ -9066,10 +10813,10 @@ ${essay}`;
     document.getElementById('btn-toggle-transcript').addEventListener('click', () => document.getElementById('transcript-drawer').classList.toggle('hidden'));
     document.getElementById('btn-close-transcript').addEventListener('click', () => document.getElementById('transcript-drawer').classList.add('hidden'));
 
-    document.getElementById('audio-volume-slider').addEventListener('input', e => {
-      state.audioVolume = parseFloat(e.target.value);
-      const audioEl = document.getElementById('custom-audio-el');
-      if (audioEl) audioEl.volume = state.audioVolume;
+    ['input', 'change'].forEach(ev => {
+      document.getElementById('audio-volume-slider')?.addEventListener(ev, e => {
+        applyAudioVolume(parseFloat(e.target.value));
+      });
     });
 
     document.getElementById('btn-submit-exam').addEventListener('click', () => {
@@ -9214,6 +10961,8 @@ ${essay}`;
       }
       const locBtn = e.target.closest('[data-locate-evidence]');
       if (locBtn) { locateEvidenceInPassage(parseInt(locBtn.dataset.locateEvidence, 10)); return; }
+      const dictBtn = e.target.closest('[data-dictation-q]');
+      if (dictBtn) { openDictationMiniDrill(parseInt(dictBtn.dataset.dictationQ, 10)); return; }
       const aiBtn = e.target.closest('[data-ai-explain]');
       if (aiBtn) { runDeepExplanation(parseInt(aiBtn.dataset.aiExplain, 10)); return; }
     });
@@ -10102,6 +11851,14 @@ ${essay}`;
       parts
     };
 
+    const dupSp = findDuplicateTest(newTest, state.tests);
+    if (dupSp) {
+      document.getElementById('modal-sp-mixer').classList.add('hidden');
+      showToast(`Đề Speaking "${dupSp.title}" đã tồn tại trong Kho đề (không thêm bộ trùng).`, 'info');
+      if (andAssign) openQuickAssignModal({ assignType: 'test', testId: dupSp.id });
+      return;
+    }
+
     const customTests = safeGet(STORAGE_KEYS.TESTS, []);
     customTests.unshift(newTest);
     safeSet(STORAGE_KEYS.TESTS, customTests);
@@ -10398,6 +12155,9 @@ ${essay}`;
         total: record.total,
         answers: Object.assign({}, record.answers),
         recordingKeys: Array.isArray(record.recordingKeys) ? record.recordingKeys.slice() : [],
+        typeStats: record.typeStats || {},
+        tabSwitches: record.tabSwitches || 0,
+        partSeconds: record.partSeconds || {},
         status: needsManualReview ? 'pending_review' : 'auto_graded',
         submittedAt: Date.now(),
         submittedStr: record.dateStr,
@@ -10577,7 +12337,7 @@ ${essay}`;
                   ${statsList.length ? statsList.map(({ stu, st }) => `
                     <tr class="hover:bg-slate-50">
                       <td class="px-3.5 py-3">
-                        <div class="font-bold text-slate-900">${escapeHtml(stu.name)}</div>
+                        <button type="button" data-open-stu-report="${stu.id}" class="font-bold text-blue-700 hover:underline text-left">${escapeHtml(stu.name)}</button>
                         <div class="text-[10px] text-slate-500 font-mono">${escapeHtml(stu.username)} / ${escapeHtml(stu.password)}</div>
                       </td>
                       <td class="px-3.5 py-3 min-w-[135px]">
@@ -10602,6 +12362,7 @@ ${essay}`;
                           <select data-move-stu-cls="${stu.id}" class="px-2 py-1 rounded border border-slate-300 bg-white text-[11px]">
                             ${state.classes.map(c => `<option value="${c.id}" ${stu.classId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
                           </select>
+                          <button type="button" data-open-stu-report="${stu.id}" class="px-2 py-1 rounded border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-[11px] font-semibold">Báo cáo</button>
                           <button type="button" data-del-student="${stu.id}" class="px-2 py-1 rounded border border-red-200 text-red-600 hover:bg-red-50 text-[11px] font-semibold">Xóa</button>
                         </div>
                       </td>
@@ -10821,6 +12582,9 @@ ${essay}`;
         showToast(`Đã chuyển lớp cho ${stu.name}.`, 'success');
         renderClassroom();
       });
+    });
+    container.querySelectorAll('[data-open-stu-report]').forEach(btn => {
+      btn.addEventListener('click', () => openStudentProgressReport(btn.dataset.openStuReport));
     });
     container.querySelectorAll('[data-del-student]').forEach(btn => {
       btn.addEventListener('click', () => {
