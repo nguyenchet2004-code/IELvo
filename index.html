@@ -1073,9 +1073,9 @@
             </div>
 
             <div id="ft-dropzone" class="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:border-blue-500 hover:bg-blue-50/30 transition cursor-pointer">
-              <input type="file" id="ft-file-input" class="hidden" accept=".json,.txt,.md,.docx,.pdf">
-              <p class="text-sm font-semibold text-slate-800">Nạp file Full Test (.json, .txt, .md, .docx, .pdf)</p>
-              <p class="text-xs text-slate-500 mt-1">Gồm đủ 3 kỹ năng Listening, Reading và Writing trong cùng 1 tệp</p>
+              <input type="file" id="ft-file-input" class="hidden" multiple accept=".json,.txt,.md,.docx,.pdf">
+              <p class="text-sm font-semibold text-slate-800">Chọn hoặc kéo thả 1 hoặc nhiều file Full Test (.json, .txt, .md, .docx, .pdf)</p>
+              <p class="text-xs text-slate-500 mt-1">Hỗ trợ nạp hàng loạt nhiều bộ cùng lúc - tự động bỏ qua bộ trùng lặp</p>
             </div>
 
             <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
@@ -1112,8 +1112,9 @@
             </div>
 
             <div id="dropzone" class="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:border-blue-500 hover:bg-blue-50/30 transition cursor-pointer">
-              <input type="file" id="file-input" class="hidden" accept=".json,.txt,.md,.docx,.pdf">
-              <p class="text-sm font-semibold text-slate-800">Chọn tệp đề (.json, .txt, .md, .docx, .pdf)</p>
+              <input type="file" id="file-input" class="hidden" multiple accept=".json,.txt,.md,.docx,.pdf">
+              <p class="text-sm font-semibold text-slate-800">Chọn hoặc kéo thả 1 hoặc nhiều tệp đề cùng lúc (.json, .txt, .md, .docx, .pdf)</p>
+              <p class="text-xs text-slate-500 mt-1">Chọn nhiều file JSON/TXT/DOCX/PDF để nạp hàng loạt (tự nhận diện kỹ năng và tự lọc đề trùng)</p>
             </div>
 
             <!-- Audio upload (only shown for Listening) -->
@@ -1140,8 +1141,8 @@
           <!-- PANEL B: WRITING (FILE UPLOAD + MANUAL ENTRY) -->
           <div id="imp-panel-writing" class="hidden space-y-4">
             <div id="wr-dropzone" class="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center hover:border-blue-500 hover:bg-blue-50/30 transition cursor-pointer">
-              <input type="file" id="wr-file-input" class="hidden" accept=".json,.txt,.md,.docx,.pdf">
-              <p class="text-xs font-semibold text-slate-800">Tải file đề Writing (.txt, .docx, .pdf, .json) - tự tách Task 1, Task 2 và chủ đề</p>
+              <input type="file" id="wr-file-input" class="hidden" multiple accept=".json,.txt,.md,.docx,.pdf">
+              <p class="text-xs font-semibold text-slate-800">Chọn hoặc kéo thả 1 hoặc nhiều file Writing (.txt, .docx, .pdf, .json) - nạp hàng loạt &amp; tự tách Task 1, Task 2</p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
@@ -1186,8 +1187,8 @@
           <!-- PANEL C: SPEAKING (FILE UPLOAD + MANUAL ENTRY) -->
           <div id="imp-panel-speaking" class="hidden space-y-4">
             <div id="sp-dropzone" class="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center hover:border-blue-500 hover:bg-blue-50/30 transition cursor-pointer">
-              <input type="file" id="sp-file-input" class="hidden" accept=".json,.txt,.md,.docx,.pdf">
-              <p class="text-xs font-semibold text-slate-800">Tải file đề Speaking (.txt, .docx, .pdf, .json) - tự tách Part 1, Part 2, Part 3 và chủ đề</p>
+              <input type="file" id="sp-file-input" class="hidden" multiple accept=".json,.txt,.md,.docx,.pdf">
+              <p class="text-xs font-semibold text-slate-800">Chọn hoặc kéo thả 1 hoặc nhiều file Speaking (.txt, .docx, .pdf, .json) - nạp hàng loạt &amp; tự tách Part 1, 2, 3</p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -1229,6 +1230,25 @@ What are the drawbacks of mass tourism?"></textarea>
               <button type="button" id="btn-sp-man-start" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-blue-700 text-white text-xs font-semibold">Lưu &amp; Luyện ngay</button>
             </div>
           </div>
+        </div>
+
+        <!-- BATCH MULTI-FILE IMPORT PROGRESS & SUMMARY CARD -->
+        <div id="batch-import-report" class="hidden bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Nạp hàng loạt nhiều tệp đề</span>
+              <h3 id="batch-imp-heading" class="text-sm font-bold text-slate-900 mt-0.5">Đang xử lý...</h3>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-batch-goto-lib" class="hidden px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-blue-700 text-white text-xs font-semibold transition">Mở Kho đề thi</button>
+              <button type="button" id="btn-batch-close" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50">Đóng</button>
+            </div>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+            <div id="batch-imp-bar" class="h-full bg-blue-600 rounded-full transition-all" style="width:0%"></div>
+          </div>
+          <div id="batch-imp-stats" class="flex flex-wrap items-center gap-2 text-xs"></div>
+          <div id="batch-imp-list" class="max-h-64 overflow-y-auto custom-scroll divide-y divide-slate-100 border border-slate-200 rounded-lg bg-slate-50/50 text-xs"></div>
         </div>
 
         <div id="import-preview-card" class="hidden bg-white rounded-xl border border-blue-200 shadow-sm p-5 space-y-4">
@@ -9192,6 +9212,199 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
     return '';
   }
 
+  function saveSingleBatchTestObj(testObj) {
+    if (!testObj || typeof testObj !== 'object' || !Array.isArray(testObj.parts) || !testObj.parts.length) {
+      return { status: 'error', reason: 'Thiếu dữ liệu đề hợp lệ (parts rỗng)' };
+    }
+    const dup = findDuplicateTest(testObj, state.tests);
+    if (dup) {
+      return { status: 'duplicate', label: dup.promptTitle || dup.source || dup.title };
+    }
+    const custom = safeGet(STORAGE_KEYS.TESTS, []);
+    const list = Array.isArray(custom) ? custom : [];
+    list.unshift(testObj);
+    const ok = safeSet(STORAGE_KEYS.TESTS, list);
+    if (!ok) return { status: 'error', reason: 'Bộ nhớ trình duyệt đầy (localStorage quota)' };
+    reloadStateTests();
+    return { status: 'added', label: testObj.promptTitle || testObj.source || testObj.title };
+  }
+
+  async function handleBatchFileUpload(fileList, kind = 'lr') {
+    const files = Array.from(fileList || []).filter(Boolean);
+    if (!files.length) return;
+    if (files.length === 1) {
+      if (kind === 'fulltest') return handleFullTestFileUpload(files[0]);
+      if (kind === 'writing') return handleWritingFileUpload(files[0]);
+      if (kind === 'speaking') return handleSpeakingFileUpload(files[0]);
+      return handleFileUpload(files[0]);
+    }
+
+    const card = document.getElementById('batch-import-report');
+    const heading = document.getElementById('batch-imp-heading');
+    const bar = document.getElementById('batch-imp-bar');
+    const statsEl = document.getElementById('batch-imp-stats');
+    const listEl = document.getElementById('batch-imp-list');
+    const gotoBtn = document.getElementById('btn-batch-goto-lib');
+    document.getElementById('import-preview-card')?.classList.add('hidden');
+    card?.classList.remove('hidden');
+    gotoBtn?.classList.add('hidden');
+
+    const rows = [];
+    let added = 0, dupes = 0, errors = 0;
+
+    const renderProgress = (doneCnt) => {
+      const pct = Math.round((doneCnt / Math.max(1, files.length)) * 100);
+      if (bar) bar.style.width = `${pct}%`;
+      if (heading) heading.textContent = doneCnt < files.length
+        ? `Đang nạp ${doneCnt} / ${files.length} tệp...`
+        : `Hoàn tất nạp hàng loạt (${files.length} tệp)`;
+      if (statsEl) {
+        statsEl.innerHTML = `
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">Đã thêm: ${added}</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">Trùng lặp (bỏ qua): ${dupes}</span>
+          ${errors ? `<span class="px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 font-bold">Lỗi: ${errors}</span>` : ''}
+        `;
+      }
+      if (listEl) {
+        listEl.innerHTML = rows.map(r => `
+          <div class="px-3 py-2 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-semibold text-slate-800 truncate">${escapeHtml(r.fileName)}</div>
+              ${r.detail ? `<div class="text-[11px] text-slate-500 truncate">${escapeHtml(r.detail)}</div>` : ''}
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${r.status === 'added' ? 'bg-emerald-100 text-emerald-800' : (r.status === 'duplicate' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700')}">
+              ${r.status === 'added' ? 'Đã thêm' : (r.status === 'duplicate' ? 'Trùng lặp' : 'Lỗi')}
+            </span>
+          </div>
+        `).join('');
+      }
+    };
+
+    renderProgress(0);
+    const prevToastSuppress = state._suppressBatchToast;
+    state._suppressBatchToast = true;
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const baseName = file.name.replace(/\.[^.]+$/, '');
+      try {
+        if (kind === 'fulltest') {
+          const res = await handleFullTestFileUpload(file, { batchMode: true });
+          if (res.status === 'added') added++;
+          else if (res.status === 'duplicate') dupes++;
+          else errors++;
+          rows.push({ fileName: file.name, status: res.status, detail: res.label || res.reason || '' });
+        } else {
+          const rawText = (await extractRawTextFromFile(file)).trim();
+          let handledAsJson = false;
+
+          if (rawText.startsWith('{') || rawText.startsWith('[')) {
+            try {
+              const parsed = JSON.parse(rawText);
+              const items = Array.isArray(parsed) ? parsed : [parsed];
+              handledAsJson = true;
+              for (let j = 0; j < items.length; j++) {
+                const obj = items[j];
+                if (obj && obj.listening && obj.reading && obj.writing) {
+                  const blobFile = new File([JSON.stringify(obj)], file.name, { type: 'application/json' });
+                  const res = await handleFullTestFileUpload(blobFile, { batchMode: true });
+                  if (res.status === 'added') added++;
+                  else if (res.status === 'duplicate') dupes++;
+                  else errors++;
+                  rows.push({ fileName: items.length > 1 ? `${file.name} (#${j + 1})` : file.name, status: res.status, detail: res.label || res.reason || '' });
+                } else if (obj && Array.isArray(obj.parts) && obj.parts.length) {
+                  const normMod = String(obj.module || (kind === 'writing' ? 'writing' : (kind === 'speaking' ? 'speaking' : state.importSkill || 'reading'))).toLowerCase();
+                  const testToSave = Object.assign({
+                    id: `batch-${normMod}-${Date.now()}-${i}-${j}`,
+                    title: obj.title || baseName,
+                    source: obj.source || baseName,
+                    module: normMod,
+                    durationMinutes: obj.durationMinutes || (normMod === 'listening' ? 32 : (normMod === 'speaking' ? 15 : 60)),
+                    isBuiltin: false
+                  }, obj, { id: `batch-${normMod}-${Date.now()}-${i}-${j}`, isBuiltin: false });
+                  const res = saveSingleBatchTestObj(testToSave);
+                  if (res.status === 'added') added++;
+                  else if (res.status === 'duplicate') dupes++;
+                  else errors++;
+                  rows.push({ fileName: items.length > 1 ? `${file.name} (#${j + 1})` : file.name, status: res.status, detail: res.label || res.reason || '' });
+                } else {
+                  handledAsJson = false;
+                }
+              }
+            } catch (e) {
+              handledAsJson = false;
+            }
+          }
+
+          if (!handledAsJson) {
+            if (kind === 'writing') {
+              await handleWritingFileUpload(file);
+              const t1 = (document.getElementById('wr-man-t1').value || '').trim();
+              const t2 = (document.getElementById('wr-man-t2').value || '').trim();
+              const srcLabel = (document.getElementById('wr-man-source').value || '').trim() || baseName;
+              const topicLabel = (document.getElementById('wr-man-topic').value || '').trim() || inferTopicFromText(t2 || t1);
+              const promptTitle = (document.getElementById('wr-man-title').value || '').trim() || suggestWritingTitle(t1, t2, srcLabel, topicLabel);
+              const parts = [];
+              if (t1) parts.push({ id: 'wt1', taskNum: 1, label: 'Part 1', rangeLabel: 'You should spend about 20 minutes on this task. Write at least 150 words.', title: 'Task 1', minWords: 150, instructions: t1 });
+              if (t2) parts.push({ id: 'wt2', taskNum: 2, label: 'Part 2', rangeLabel: 'You should spend about 40 minutes on this task. Write at least 250 words.', title: 'Task 2', minWords: 250, instructions: t2 });
+              const res = saveSingleBatchTestObj({ id: `batch-wr-${Date.now()}-${i}`, title: 'IELTS Academic Writing', promptTitle, source: srcLabel, topic: topicLabel, module: 'writing', durationMinutes: t1 && t2 ? 60 : (t2 ? 40 : 20), isBuiltin: false, parts });
+              if (res.status === 'added') added++;
+              else if (res.status === 'duplicate') dupes++;
+              else errors++;
+              rows.push({ fileName: file.name, status: res.status, detail: res.label || res.reason || '' });
+            } else if (kind === 'speaking') {
+              await handleSpeakingFileUpload(file);
+              const p1Raw = (document.getElementById('sp-man-p1').value || '').trim();
+              const p2Raw = (document.getElementById('sp-man-p2').value || '').trim();
+              const p3Raw = (document.getElementById('sp-man-p3').value || '').trim();
+              const srcLabel = (document.getElementById('sp-man-source').value || '').trim() || baseName;
+              const topicLabel = (document.getElementById('sp-man-topic').value || '').trim() || inferTopicFromText(p2Raw || p1Raw || p3Raw);
+              const p1Topic = (document.getElementById('sp-man-p1-topic').value || '').trim() || inferTopicFromText(p1Raw) || topicLabel;
+              const p2Topic = (document.getElementById('sp-man-p2-topic').value || '').trim() || inferSpeakingPartTopic({ cueCard: p2Raw }, topicLabel);
+              const p3Topic = (document.getElementById('sp-man-p3-topic').value || '').trim() || inferTopicFromText(p3Raw) || topicLabel;
+              const parts = [];
+              if (p1Raw) parts.push({ id: 'sp1', taskNum: 1, label: 'Part 1', topic: p1Topic, rangeLabel: 'Introduction & Interview (4-5 minutes)', questionsText: p1Raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean) });
+              if (p2Raw) parts.push({ id: 'sp2', taskNum: 2, label: 'Part 2', topic: p2Topic, rangeLabel: 'Individual Long Turn (1 min prep + 2 min speaking)', cueCard: p2Raw });
+              if (p3Raw) parts.push({ id: 'sp3', taskNum: 3, label: 'Part 3', topic: p3Topic, rangeLabel: 'Two-way Discussion (4-5 minutes)', questionsText: p3Raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean) });
+              const res = saveSingleBatchTestObj({ id: `batch-sp-${Date.now()}-${i}`, title: 'IELTS Speaking', source: srcLabel, topic: topicLabel, module: 'speaking', durationMinutes: 15, isBuiltin: false, parts });
+              if (res.status === 'added') added++;
+              else if (res.status === 'duplicate') dupes++;
+              else errors++;
+              rows.push({ fileName: file.name, status: res.status, detail: res.label || res.reason || '' });
+            } else {
+              state.importedDraft = null;
+              parseRawInput(rawText, baseName);
+              const draft = state.importedDraft;
+              document.getElementById('import-preview-card')?.classList.add('hidden');
+              if (draft) {
+                draft.id = `batch-${draft.module || 'lr'}-${Date.now()}-${i}`;
+                const res = saveSingleBatchTestObj(draft);
+                if (res.status === 'added') added++;
+                else if (res.status === 'duplicate') dupes++;
+                else errors++;
+                rows.push({ fileName: file.name, status: res.status, detail: res.label || res.reason || '' });
+              } else {
+                errors++;
+                rows.push({ fileName: file.name, status: 'error', detail: 'Không nhận diện được cấu trúc đề thi trong tệp' });
+              }
+            }
+          }
+        }
+      } catch (err) {
+        errors++;
+        rows.push({ fileName: file.name, status: 'error', detail: err.message || 'Lỗi đọc tệp' });
+      }
+      renderProgress(i + 1);
+    }
+
+    state._suppressBatchToast = prevToastSuppress;
+    state.importedDraft = null;
+    reloadStateTests();
+    renderLibrary(true);
+    gotoBtn?.classList.remove('hidden');
+    showToast(`Nạp hàng loạt xong: +${added} đề mới, bỏ qua ${dupes} đề trùng${errors ? `, ${errors} lỗi` : ''}.`, added > 0 ? 'success' : 'info');
+  }
+
   async function handleFileUpload(file) {
     if (!file) return;
     try {
@@ -9260,8 +9473,9 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
     URL.revokeObjectURL(a.href);
   }
 
-  async function handleFullTestFileUpload(file) {
-    if (!file) return;
+  async function handleFullTestFileUpload(file, opts = {}) {
+    if (!file) return { status: 'error', reason: 'Thiếu tệp' };
+    const isBatch = Boolean(opts && opts.batchMode);
     try {
       const rawText = (await extractRawTextFromFile(file)).trim();
       const baseName = file.name.replace(/\.[^.]+$/, '');
@@ -9348,8 +9562,8 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
       if (!readTest || !Array.isArray(readTest.parts) || !readTest.parts.length) missing.push('Reading');
       if (!wrTest || !Array.isArray(wrTest.parts) || !wrTest.parts.length) missing.push('Writing');
       if (missing.length) {
-        showToast(`File Full Test thiếu phần: ${missing.join(', ')}. Hãy kiểm tra định dạng hoặc dùng Mẫu Full Test .JSON.`, 'error');
-        return;
+        if (!isBatch) showToast(`File Full Test thiếu phần: ${missing.join(', ')}. Hãy kiểm tra định dạng hoặc dùng Mẫu Full Test .JSON.`, 'error');
+        return { status: 'error', reason: `Thiếu phần: ${missing.join(', ')}` };
       }
 
       lisTest = Object.assign({}, lisTest, { id: `ft-lis-${ts}`, module: 'listening', title: 'IELTS Academic Listening', source: lisTest.source || ftSource, durationMinutes: lisTest.durationMinutes || 32, isBuiltin: false, fromFullTest: true, audioUrl: state.ftAudioUrl || lisTest.audioUrl || null });
@@ -9358,6 +9572,7 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
 
       const dupFt = findDuplicateFullTest(lisTest, readTest, wrTest, ftTitle, ftSource);
       if (dupFt) {
+        if (isBatch) return { status: 'duplicate', label: dupFt.title };
         state.activeFullTestId = dupFt.id;
         state.moduleFilter = 'fulltest';
         document.querySelectorAll('.filter-chip').forEach(c => {
@@ -9368,7 +9583,7 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
         switchHubTab('library');
         renderLibrary(true);
         showToast(`Full Test "${dupFt.title}" đã tồn tại trong Kho đề (không thêm bộ trùng).`, 'info');
-        return;
+        return { status: 'duplicate', label: dupFt.title };
       }
 
       const customTests = safeGet(STORAGE_KEYS.TESTS, []);
@@ -9407,11 +9622,14 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
           ? 'filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white'
           : 'filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50';
       });
+      if (isBatch) return { status: 'added', label: ft.title };
       switchHubTab('library');
       renderLibrary(true);
       showToast(`Đã nạp ${ft.title} thành công!`, 'success');
+      return { status: 'added', label: ft.title };
     } catch (err) {
-      showToast('Lỗi đọc file Full Test: ' + err.message, 'error');
+      if (!isBatch) showToast('Lỗi đọc file Full Test: ' + err.message, 'error');
+      return { status: 'error', reason: err.message || 'Lỗi đọc file' };
     }
   }
 
@@ -10550,8 +10768,14 @@ ${essay}`;
     dropzone.addEventListener('click', e => { if (e.target !== fileInput) fileInput.click(); });
     dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('border-blue-500'); });
     dropzone.addEventListener('dragleave', () => dropzone.classList.remove('border-blue-500'));
-    dropzone.addEventListener('drop', e => { e.preventDefault(); dropzone.classList.remove('border-blue-500'); if (e.dataTransfer.files[0]) handleFileUpload(e.dataTransfer.files[0]); });
-    fileInput.addEventListener('change', e => { if (e.target.files[0]) handleFileUpload(e.target.files[0]); fileInput.value = ''; });
+    dropzone.addEventListener('drop', e => { e.preventDefault(); dropzone.classList.remove('border-blue-500'); if (e.dataTransfer.files.length) handleBatchFileUpload(e.dataTransfer.files, 'lr'); });
+    fileInput.addEventListener('change', e => { if (e.target.files.length) handleBatchFileUpload(e.target.files, 'lr'); fileInput.value = ''; });
+    document.getElementById('btn-batch-close')?.addEventListener('click', () => document.getElementById('batch-import-report')?.classList.add('hidden'));
+    document.getElementById('btn-batch-goto-lib')?.addEventListener('click', () => {
+      document.getElementById('batch-import-report')?.classList.add('hidden');
+      switchHubTab('library');
+      renderLibrary(true);
+    });
     document.getElementById('import-audio-input').addEventListener('change', async e => {
       const f = e.target.files[0];
       if (!f) return;
@@ -10610,8 +10834,8 @@ ${essay}`;
     ftDz.addEventListener('click', e => { if (e.target !== ftFi) ftFi.click(); });
     ftDz.addEventListener('dragover', e => { e.preventDefault(); ftDz.classList.add('border-blue-500'); });
     ftDz.addEventListener('dragleave', () => ftDz.classList.remove('border-blue-500'));
-    ftDz.addEventListener('drop', e => { e.preventDefault(); ftDz.classList.remove('border-blue-500'); if (e.dataTransfer.files[0]) handleFullTestFileUpload(e.dataTransfer.files[0]); });
-    ftFi.addEventListener('change', e => { if (e.target.files[0]) handleFullTestFileUpload(e.target.files[0]); ftFi.value = ''; });
+    ftDz.addEventListener('drop', e => { e.preventDefault(); ftDz.classList.remove('border-blue-500'); if (e.dataTransfer.files.length) handleBatchFileUpload(e.dataTransfer.files, 'fulltest'); });
+    ftFi.addEventListener('change', e => { if (e.target.files.length) handleBatchFileUpload(e.target.files, 'fulltest'); ftFi.value = ''; });
     document.getElementById('ft-audio-input').addEventListener('change', async e => {
       const f = e.target.files[0];
       if (!f) return;
@@ -10653,8 +10877,8 @@ ${essay}`;
     wrDz.addEventListener('click', e => { if (e.target !== wrFi) wrFi.click(); });
     wrDz.addEventListener('dragover', e => { e.preventDefault(); wrDz.classList.add('border-blue-500'); });
     wrDz.addEventListener('dragleave', () => wrDz.classList.remove('border-blue-500'));
-    wrDz.addEventListener('drop', e => { e.preventDefault(); wrDz.classList.remove('border-blue-500'); if (e.dataTransfer.files[0]) handleWritingFileUpload(e.dataTransfer.files[0]); });
-    wrFi.addEventListener('change', e => { if (e.target.files[0]) handleWritingFileUpload(e.target.files[0]); wrFi.value = ''; });
+    wrDz.addEventListener('drop', e => { e.preventDefault(); wrDz.classList.remove('border-blue-500'); if (e.dataTransfer.files.length) handleBatchFileUpload(e.dataTransfer.files, 'writing'); });
+    wrFi.addEventListener('change', e => { if (e.target.files.length) handleBatchFileUpload(e.target.files, 'writing'); wrFi.value = ''; });
 
     const spDz = document.getElementById('sp-dropzone');
     const spFi = document.getElementById('sp-file-input');
@@ -10662,8 +10886,8 @@ ${essay}`;
     spDz.addEventListener('click', e => { if (e.target !== spFi) spFi.click(); });
     spDz.addEventListener('dragover', e => { e.preventDefault(); spDz.classList.add('border-blue-500'); });
     spDz.addEventListener('dragleave', () => spDz.classList.remove('border-blue-500'));
-    spDz.addEventListener('drop', e => { e.preventDefault(); spDz.classList.remove('border-blue-500'); if (e.dataTransfer.files[0]) handleSpeakingFileUpload(e.dataTransfer.files[0]); });
-    spFi.addEventListener('change', e => { if (e.target.files[0]) handleSpeakingFileUpload(e.target.files[0]); spFi.value = ''; });
+    spDz.addEventListener('drop', e => { e.preventDefault(); spDz.classList.remove('border-blue-500'); if (e.dataTransfer.files.length) handleBatchFileUpload(e.dataTransfer.files, 'speaking'); });
+    spFi.addEventListener('change', e => { if (e.target.files.length) handleBatchFileUpload(e.target.files, 'speaking'); spFi.value = ''; });
 
     document.getElementById('wr-man-img-input').addEventListener('change', e => {
       const f = e.target.files[0];
