@@ -808,30 +808,28 @@
       <svg class="absolute inset-0 w-full h-full opacity-[0.065]" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <pattern id="ielvo-watermark-pattern" width="320" height="200" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)">
-            <text x="16" y="72" font-family="Inter, system-ui, sans-serif" font-weight="900" font-size="44" fill="#0f172a" letter-spacing="-1">IELvo</text>
-            <text x="175" y="155" font-family="Inter, system-ui, sans-serif" font-weight="800" font-size="22" fill="#1e3a8a" letter-spacing="3">IELTS 8.0</text>
-            <rect x="172" y="34" width="34" height="34" rx="9" fill="none" stroke="#0f172a" stroke-width="2.2"/>
-            <text x="189" y="57" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-weight="900" font-size="12" fill="#0f172a">Evo</text>
-            <circle cx="72" cy="148" r="24" fill="none" stroke="#334155" stroke-width="1.5" stroke-dasharray="4 4"/>
+            <text x="16" y="72" font-family="Inter, system-ui, sans-serif" font-weight="900" font-size="44" fill="#dc2626" letter-spacing="-1">IELvo</text>
+            <text x="175" y="155" font-family="Inter, system-ui, sans-serif" font-weight="800" font-size="22" fill="#dc2626" letter-spacing="2">IELTS 8.0</text>
+            <text x="178" y="64" font-family="Inter, system-ui, sans-serif" font-weight="900" font-size="28" fill="#dc2626" letter-spacing="-0.5" opacity="0.65">IELvo</text>
+            <circle cx="72" cy="148" r="24" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.5"/>
           </pattern>
         </defs>
         <rect width="100%" height="100%" fill="url(#ielvo-watermark-pattern)" />
       </svg>
       <!-- Large Soft Embossed Corner Emblem -->
-      <div class="hidden lg:block absolute -bottom-12 -left-10 font-black text-[180px] leading-none tracking-tighter text-slate-900/[0.035] drop-shadow-[0_2px_0_rgba(255,255,255,0.8)]">IELvo</div>
-      <div class="hidden lg:block absolute -top-10 -right-8 font-black text-[150px] leading-none tracking-tighter text-blue-900/[0.035] drop-shadow-[0_2px_0_rgba(255,255,255,0.8)]">IV</div>
+      <div class="hidden lg:block absolute -bottom-12 -left-10 font-black text-[180px] leading-none tracking-tighter text-red-600/[0.045] drop-shadow-[0_2px_0_rgba(255,255,255,0.8)]">IELvo</div>
+      <div class="hidden lg:block absolute -top-10 -right-8 font-black text-[140px] leading-none tracking-tighter text-red-600/[0.04] drop-shadow-[0_2px_0_rgba(255,255,255,0.8)]">IELvo</div>
     </div>
 
     <div class="relative z-10 w-full max-w-4xl bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/80 ring-1 ring-slate-200/80 overflow-hidden grid grid-cols-1 md:grid-cols-12">
       <!-- Left Brand Showcase Panel -->
       <div class="md:col-span-5 relative overflow-hidden bg-slate-900 text-white p-7 sm:p-8 flex flex-col justify-between gap-6">
-        <div class="pointer-events-none select-none absolute -right-8 -bottom-10 font-black text-[120px] leading-none tracking-tighter text-white/[0.04]">Evo</div>
+        <div class="pointer-events-none select-none absolute -right-8 -bottom-10 font-black text-[110px] leading-none tracking-tighter text-white/[0.04]">IELvo</div>
         <div class="relative z-10 space-y-5">
           <div class="flex items-center gap-3">
-            <span class="w-11 h-11 rounded-2xl bg-white text-slate-900 font-extrabold text-sm tracking-tight flex items-center justify-center shadow-sm">Evo</span>
             <div>
-              <div class="text-xl font-extrabold tracking-tight leading-none">IELvo</div>
-              <div class="text-[11px] text-slate-400 font-medium mt-0.5">IELTS Exam &amp; Classroom</div>
+              <div class="text-2xl font-extrabold tracking-tight leading-none text-red-500">IELvo</div>
+              <div class="text-[11px] text-slate-400 font-medium mt-1">IELTS Exam &amp; Classroom</div>
             </div>
           </div>
           <div class="space-y-2">
@@ -967,10 +965,7 @@
   <div id="view-hub" class="flex-1 flex flex-col min-h-screen">
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
       <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
-        <button type="button" id="btn-brand-home" class="flex items-center gap-2 shrink-0 hover:opacity-80 transition cursor-pointer" title="Về trang chủ">
-          <span class="w-8 h-8 rounded-lg bg-slate-900 text-white font-bold text-xs tracking-tight flex items-center justify-center">Evo</span>
-          <span class="font-bold text-slate-900 text-lg tracking-tight">IELvo</span>
-        </button>
+        <button type="button" id="btn-brand-home" class="font-extrabold text-red-600 text-xl tracking-tight shrink-0 hover:opacity-80 transition cursor-pointer" title="Về trang chủ">IELvo</button>
         <nav class="flex items-center gap-1 overflow-x-auto">
           <button type="button" data-hub-tab="library" class="hub-tab-btn px-3 py-1.5 rounded-lg text-sm font-medium bg-slate-900 text-white whitespace-nowrap">Kho đề thi</button>
           <button type="button" data-hub-tab="classroom" class="hub-tab-btn px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap">Lớp học</button>
@@ -2057,9 +2052,10 @@ What are the drawbacks of mass tourism?"></textarea>
   <div id="view-results" class="min-h-screen flex flex-col bg-slate-50 text-slate-900 hidden">
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
       <div class="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
-        <button type="button" id="btn-results-brand-home" class="flex items-center gap-2.5 hover:opacity-80 transition cursor-pointer" title="Về trang chủ">
-          <span class="w-8 h-8 rounded-lg bg-slate-900 text-white font-bold text-xs flex items-center justify-center tracking-tight">Evo</span>
-          <span class="font-bold text-slate-900 text-base tracking-tight">Kết quả bài thi</span>
+        <button type="button" id="btn-results-brand-home" class="flex items-center gap-2 hover:opacity-80 transition cursor-pointer" title="Về trang chủ">
+          <span class="font-extrabold text-red-600 text-lg tracking-tight">IELvo</span>
+          <span class="text-slate-300">|</span>
+          <span class="font-bold text-slate-800 text-sm sm:text-base tracking-tight">Kết quả bài thi</span>
         </button>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" id="btn-results-listening-repractice" class="hidden px-3.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold transition">Luyện lại Listening</button>
@@ -2567,9 +2563,9 @@ What are the drawbacks of mass tourism?"></textarea>
   <div id="modal-login" class="fixed inset-0 z-[90] bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4 hidden">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-5">
       <div class="flex items-center gap-3">
-        <span class="w-10 h-10 rounded-xl bg-slate-900 text-white font-bold text-sm tracking-tight flex items-center justify-center">Evo</span>
         <div>
-          <h2 class="text-lg font-bold text-slate-900">Đăng nhập IELvo</h2>
+          <div class="font-extrabold text-red-600 text-xl tracking-tight leading-none mb-1">IELvo</div>
+          <h2 class="text-base font-bold text-slate-900">Đăng nhập tài khoản</h2>
           <p class="text-xs text-slate-500">Chọn tài khoản Manager (Quản lý lớp) hoặc Học viên</p>
         </div>
       </div>
@@ -5504,6 +5500,11 @@ ${numberedScript}`;
       }
       renderListeningPracticeContent();
       if (okParts > 0) {
+        if (state.reviewMode && state.activeTest?.module === 'listening') {
+          const lp = document.getElementById('left-pane');
+          const curP = state.activeTest.parts[state.activePartIdx];
+          if (lp && curP) renderListeningReviewLeftPane(curP, lp);
+        }
         showToast(`Đã AI đồng bộ và lưu mốc thời gian chuẩn cho ${okParts}/${partIndices.length} Part!`, 'success');
       } else {
         showToast(lastErr || 'Không thể đồng bộ audio bằng AI.', 'error');
@@ -7243,7 +7244,24 @@ ${numberedScript}`;
   // =========================================================================
   // RENDER EXAM PART (INSPERA LISTENING + READING + WRITING)
   // =========================================================================
+  function hydrateSyncedTranscriptFromStorage(test) {
+    if (!test || !test.id || !Array.isArray(test.parts)) return;
+    const saved = safeGet(STORAGE_KEYS.TESTS, []).find(item => item.id === test.id);
+    if (!saved || !Array.isArray(saved.parts)) return;
+    test.parts.forEach((p, idx) => {
+      const sp = saved.parts[idx];
+      if (!sp || !Array.isArray(sp.transcript)) return;
+      const savedHasTs = sp.transcript.some(l => typeof l.startSec === 'number');
+      const curHasTs = Array.isArray(p.transcript) && p.transcript.some(l => typeof l.startSec === 'number');
+      if (savedHasTs && !curHasTs) {
+        p.transcript = sp.transcript.map(l => Object.assign({}, l));
+        if (typeof sp.partStartSec === 'number') p.partStartSec = sp.partStartSec;
+      }
+    });
+  }
+
   function renderListeningReviewLeftPane(part, leftPane) {
+    hydrateSyncedTranscriptFromStorage(state.activeTest);
     const lines = part.transcript || part.paragraphs || [];
     const isPlaying = !state.audioPaused && ((state.audioUsingFile && !document.getElementById('custom-audio-el')?.paused) || (!state.audioUsingFile && state.audioQueueActive));
     const curSpeed = String(state.audioPlaybackRate || 1);
@@ -8683,7 +8701,8 @@ ${numberedScript}`;
 
     if (!container) return;
 
-    container.querySelectorAll('.hl-evidence').forEach(span => span.replaceWith(document.createTextNode(span.textContent)));
+    container.querySelectorAll('mark.hl-evidence').forEach(mark => mark.replaceWith(...mark.childNodes));
+    container.querySelectorAll('.hl-evidence').forEach(el => el.classList.remove('hl-evidence'));
     container.querySelectorAll('p.hl-evidence-para').forEach(p => p.classList.remove('hl-evidence-para', 'bg-amber-100/80', 'rounded', 'px-1.5', 'py-0.5'));
 
     const targetQuote = (q.evidence || '').trim() || findBestSentenceLocal(q, state.activeTest.parts[state.activePartIdx]);
@@ -8747,10 +8766,21 @@ ${numberedScript}`;
               if (spanTokens[i + j] !== segTokens[j]) { ok = false; break; }
             }
             if (ok) {
-              for (let j = 0; j < segTokens.length; j++) {
-                wordSpans[i + j].classList.add('hl-evidence');
+              try {
+                const range = document.createRange();
+                range.setStartBefore(wordSpans[i]);
+                range.setEndAfter(wordSpans[i + segTokens.length - 1]);
+                const mark = document.createElement('mark');
+                mark.className = 'hl-evidence';
+                mark.appendChild(range.extractContents());
+                range.insertNode(mark);
+                return mark;
+              } catch (e) {
+                for (let j = 0; j < segTokens.length; j++) {
+                  wordSpans[i + j].classList.add('hl-evidence');
+                }
+                return wordSpans[i];
               }
-              return wordSpans[i];
             }
           }
         }
@@ -8826,8 +8856,19 @@ ${numberedScript}`;
     const part = state.activeTest.parts[q.partIdx];
     const passageText = (part.paragraphs || part.transcript || []).map(p => (p.label ? p.label + '. ' : '') + p.text).join('\n');
 
+    const cleanExp = formatExplanationText(q.explanation || '').trim();
+    const hasBuiltInExp = cleanExp.length >= 12 && !/^bấm\s*"?giải thích sâu"?/i.test(cleanExp);
+    const best = (q.evidence || findBestSentenceLocal(q, part) || '').trim();
+
+    if (hasBuiltInExp) {
+      const hasEvidenceInExp = best && cleanExp.toLowerCase().includes(best.slice(0, 24).toLowerCase());
+      expEl.innerHTML = `${escapeHtml(cleanExp)}${best && !hasEvidenceInExp ? ` <span class="text-slate-600">(Dẫn chứng: "${escapeHtml(best)}")</span>` : ''}`;
+      expEl.dataset.expLoaded = '1';
+      return;
+    }
+
     if (state.settings.geminiKey && !q.aiEnhanced) {
-      expEl.innerHTML = `<span class="text-blue-700 font-medium">Đang phân tích bằng Gemini AI...</span>`;
+      expEl.innerHTML = `<span class="text-blue-700 font-medium">Đề chưa có sẵn giải thích - đang phân tích bằng Gemini AI...</span>`;
       try {
         const promptText = `Bạn là giáo viên IELTS 8.5. Hãy giải thích ngắn gọn bằng tiếng Việt (3 câu, dùng dấu gạch nối chuẩn -, không dùng dấu gạch dài) vì sao đáp án Câu ${q.id} là "${q.answer}".\nCâu hỏi: ${formatExplanationText(q.prompt || '')}\nNội dung:\n${passageText.slice(0, 4000)}`;
         const res = await callGeminiApi(promptText, { temperature: 0.2, maxOutputTokens: 400 });
@@ -8844,10 +8885,7 @@ ${numberedScript}`;
       }
     }
 
-    const cleanExp = formatExplanationText(q.explanation || '');
-    const best = (q.evidence || findBestSentenceLocal(q, part) || '').trim();
-    const hasEvidenceInExp = best && cleanExp.toLowerCase().includes(best.slice(0, 24).toLowerCase());
-    expEl.innerHTML = `${cleanExp ? escapeHtml(cleanExp) : `Đáp án chuẩn: ${escapeHtml(q.answer)}.`}${best && !hasEvidenceInExp ? ` <span class="text-slate-600">(Dẫn chứng: "${escapeHtml(best)}")</span>` : ''}`;
+    expEl.innerHTML = `${cleanExp ? escapeHtml(cleanExp) : `Đáp án chuẩn: ${escapeHtml(q.answer)}.`}${best ? ` <span class="text-slate-600">(Dẫn chứng: "${escapeHtml(best)}")</span>` : ''}`;
     expEl.dataset.expLoaded = '1';
   }
 
@@ -9893,10 +9931,11 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
     const hasExplicit = lines.some(l => typeof l.startSec === 'number' || typeof l.start === 'number');
     if (hasExplicit) {
       return lines.map((l, i) => {
-        const s = typeof l.startSec === 'number' ? l.startSec : (typeof l.start === 'number' ? l.start : 0);
+        const s = typeof l.startSec === 'number' ? l.startSec : (typeof l.start === 'number' ? l.start : -1);
+        if (s < 0) return { start: -1, end: -1 };
         const nextL = lines[i + 1];
-        const nextS = nextL ? (typeof nextL.startSec === 'number' ? nextL.startSec : (typeof nextL.start === 'number' ? nextL.start : s + 6)) : Math.max(s + 5, totalDur || (s + 6));
-        const e = typeof l.endSec === 'number' ? l.endSec : (typeof l.end === 'number' ? l.end : Math.max(s + 1, nextS));
+        const nextS = nextL ? (typeof nextL.startSec === 'number' ? nextL.startSec : (typeof nextL.start === 'number' ? nextL.start : s + 6)) : Math.max(s + 4, totalDur || (s + 6));
+        const e = typeof l.endSec === 'number' ? l.endSec : (typeof l.end === 'number' ? l.end : Math.max(s + 0.5, nextS));
         return { start: s, end: e };
       });
     }
@@ -9948,8 +9987,7 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
       state.audioPaused = false;
       state.audioLoadPaused = false;
       if (isMulti && state.audioPlaylistIdx !== targetPlIdx) {
-        state.pendingAudioSeekSec = seekSec;
-        playListeningPlaylistAt(targetPlIdx);
+        playListeningPlaylistAt(targetPlIdx, Math.max(0, seekSec));
       } else {
         try { audioEl.currentTime = Math.max(0, seekSec); } catch (e) {}
         audioEl.play().catch(() => {});
@@ -13640,6 +13678,190 @@ ${essay}`;
       const aiBtn = e.target.closest('[data-ai-explain]');
       if (aiBtn) { runDeepExplanation(parseInt(aiBtn.dataset.aiExplain, 10)); return; }
     });
+
+    // =========================================================================
+    // APP BACK / FORWARD NAVIGATION HISTORY
+    // =========================================================================
+    const navHistory = {
+      stack: [],
+      index: -1,
+      restoring: false
+    };
+
+    function getCurrentNavSnapshot() {
+      const lpModal = document.getElementById('modal-listening-practice');
+      if (lpModal && !lpModal.classList.contains('hidden')) {
+        return { view: 'lp-modal', partIdx: lpState.partIdx || 0 };
+      }
+      if (!document.getElementById('view-exam')?.classList.contains('hidden')) {
+        return { view: 'exam', reviewMode: Boolean(state.reviewMode), partIdx: state.activePartIdx || 0 };
+      }
+      if (!document.getElementById('view-results')?.classList.contains('hidden')) {
+        return { view: 'results' };
+      }
+      if (!document.getElementById('view-lobby')?.classList.contains('hidden')) {
+        return { view: 'lobby' };
+      }
+      const activeTabBtn = document.querySelector('.hub-tab-btn.bg-slate-900');
+      const tab = activeTabBtn?.dataset?.hubTab || 'library';
+      return { view: 'hub', tab };
+    }
+
+    function navSnapKey(snap) {
+      return `${snap.view}|${snap.tab || ''}|${snap.reviewMode ? 1 : 0}|${snap.partIdx ?? ''}`;
+    }
+
+    function updateNavHistoryButtons() {
+      const canBack = navHistory.index > 0;
+      const canFwd = navHistory.index >= 0 && navHistory.index < navHistory.stack.length - 1;
+      document.querySelectorAll('[data-nav-back]').forEach(btn => {
+        btn.classList.toggle('opacity-35', !canBack);
+        btn.classList.toggle('pointer-events-none', !canBack);
+      });
+      document.querySelectorAll('[data-nav-forward]').forEach(btn => {
+        btn.classList.toggle('opacity-35', !canFwd);
+        btn.classList.toggle('pointer-events-none', !canFwd);
+      });
+    }
+
+    function isLiveExamActive() {
+      const examEl = document.getElementById('view-exam');
+      return Boolean(examEl && !examEl.classList.contains('hidden') && !state.reviewMode && state.activeTest);
+    }
+
+    function pushNavSnapshot() {
+      if (navHistory.restoring) return;
+      const snap = getCurrentNavSnapshot();
+      const key = navSnapKey(snap);
+      const cur = navHistory.stack[navHistory.index];
+      if (cur && navSnapKey(cur) === key) {
+        updateNavHistoryButtons();
+        return;
+      }
+      navHistory.stack = navHistory.stack.slice(0, navHistory.index + 1);
+      navHistory.stack.push(snap);
+      if (navHistory.stack.length > 40) navHistory.stack.shift();
+      navHistory.index = navHistory.stack.length - 1;
+      try {
+        if (navHistory.stack.length === 1) {
+          window.history.replaceState({ ielvoNavIdx: navHistory.index }, '');
+        } else {
+          window.history.pushState({ ielvoNavIdx: navHistory.index }, '');
+        }
+      } catch (e) {}
+      updateNavHistoryButtons();
+    }
+
+    function applyNavSnapshot(snap) {
+      if (!snap) return;
+      navHistory.restoring = true;
+      try {
+        const lpModal = document.getElementById('modal-listening-practice');
+        if (snap.view !== 'lp-modal' && lpModal && !lpModal.classList.contains('hidden')) {
+          lpStopAudio();
+          lpModal.classList.add('hidden');
+        }
+        if (snap.view === 'hub') {
+          if (!document.getElementById('view-exam')?.classList.contains('hidden')) {
+            try { stopAudio(); stopTimer(); } catch (e) {}
+          }
+          ['view-lobby', 'view-exam', 'view-results'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
+          document.getElementById('view-hub')?.classList.remove('hidden');
+          if (typeof switchHubTab === 'function') switchHubTab(snap.tab || 'library');
+        } else if (snap.view === 'lobby' && state.activeTest) {
+          ['view-hub', 'view-exam', 'view-results'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
+          document.getElementById('view-lobby')?.classList.remove('hidden');
+        } else if (snap.view === 'results' && state.activeTest) {
+          ['view-hub', 'view-lobby', 'view-exam'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
+          document.getElementById('view-results')?.classList.remove('hidden');
+        } else if (snap.view === 'exam' && state.activeTest) {
+          ['view-hub', 'view-lobby', 'view-results'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
+          document.getElementById('view-exam')?.classList.remove('hidden');
+          state.reviewMode = Boolean(snap.reviewMode);
+          if (typeof snap.partIdx === 'number' && state.activeTest.parts?.[snap.partIdx]) {
+            state.activePartIdx = snap.partIdx;
+          }
+          renderExamPart();
+          renderInsperaBottomNav();
+        } else if (snap.view === 'lp-modal' && state.activeTest) {
+          lpState.partIdx = snap.partIdx || 0;
+          if (lpModal) lpModal.classList.remove('hidden');
+          lpLoadAudioForCurrentPart();
+          renderListeningPracticeContent();
+        }
+      } finally {
+        setTimeout(() => { navHistory.restoring = false; updateNavHistoryButtons(); }, 60);
+      }
+    }
+
+    function goNavDelta(delta) {
+      const nextIdx = navHistory.index + delta;
+      if (nextIdx < 0 || nextIdx >= navHistory.stack.length) return;
+      navHistory.index = nextIdx;
+      applyNavSnapshot(navHistory.stack[nextIdx]);
+      updateNavHistoryButtons();
+    }
+
+    document.addEventListener('click', e => {
+      if (e.target.closest('[data-nav-back]')) { goNavDelta(-1); return; }
+      if (e.target.closest('[data-nav-forward]')) { goNavDelta(1); return; }
+    });
+
+    window.addEventListener('popstate', e => {
+      const targetIdx = e.state?.ielvoNavIdx;
+      if (typeof targetIdx === 'number' && navHistory.stack[targetIdx]) {
+        const targetSnap = navHistory.stack[targetIdx];
+        if (isLiveExamActive() && targetSnap.view !== 'exam') {
+          // Stay on current exam entry until user explicitly confirms leaving
+          try { window.history.pushState({ ielvoNavIdx: navHistory.index }, ''); } catch (err) {}
+          openConfirm(
+            'Rời khỏi bài đang làm?',
+            'Bạn đang trong quá trình làm bài thi. Tiến trình chưa nộp sẽ không được lưu nếu chuyển sang trang khác.',
+            () => {
+              navHistory.index = targetIdx;
+              applyNavSnapshot(targetSnap);
+              updateNavHistoryButtons();
+            }
+          );
+          return;
+        }
+        navHistory.index = targetIdx;
+        applyNavSnapshot(targetSnap);
+        updateNavHistoryButtons();
+      }
+    });
+
+    window.addEventListener('beforeunload', e => {
+      if (isLiveExamActive()) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
+    let leftExamTabAt = 0;
+    document.addEventListener('visibilitychange', () => {
+      if (!isLiveExamActive()) { leftExamTabAt = 0; return; }
+      if (document.visibilityState === 'hidden') {
+        leftExamTabAt = Date.now();
+      } else if (document.visibilityState === 'visible' && leftExamTabAt > 0) {
+        const awaySec = Math.max(1, Math.round((Date.now() - leftExamTabAt) / 1000));
+        leftExamTabAt = 0;
+        openConfirm(
+          'Bạn vừa rời khỏi tab làm bài',
+          `Bạn đã chuyển sang tab khác khoảng ${awaySec} giây trong lúc đang làm bài thi. Bấm "Tiếp tục làm bài" để quay lại hoặc thoát ra ngoài.`,
+          () => {}
+        );
+
+      }
+    });
+
+    const navObs = new MutationObserver(() => pushNavSnapshot());
+    ['view-hub', 'view-lobby', 'view-exam', 'view-results', 'modal-listening-practice'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) navObs.observe(el, { attributes: true, attributeFilter: ['class'] });
+    });
+    document.querySelectorAll('.hub-tab-btn').forEach(b => b.addEventListener('click', () => setTimeout(pushNavSnapshot, 20)));
+    setTimeout(pushNavSnapshot, 120);
 
     // Bottom Part & Question Palette
     document.getElementById('inspera-part-nav').addEventListener('click', e => {
