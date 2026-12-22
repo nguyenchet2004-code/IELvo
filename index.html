@@ -5058,6 +5058,7 @@ You should say:
   function renderListeningPracticeContent() {
     const test = state.activeTest;
     if (!test) return;
+    hydrateSyncedTranscriptFromStorage(test);
     const partTabs = document.getElementById('lp-part-tabs');
     if (partTabs) {
       partTabs.innerHTML = (test.parts || []).map((p, idx) => `
@@ -5373,15 +5374,43 @@ You should say:
     return out;
   }
 
+  const TRANSCRIPT_SYNC_KEY = 'lexi_mock_transcript_sync_v1';
+
   function persistActiveTestTranscriptSync() {
     const t = state.activeTest;
     if (!t || !t.id) return;
+    // 1. Save to dedicated persistent sync cache (covers built-in tests, custom tests, and Full Tests)
+    try {
+      const syncMap = safeGet(TRANSCRIPT_SYNC_KEY, {});
+      const partsPayload = {};
+      (t.parts || []).forEach((p, i) => {
+        if (Array.isArray(p.transcript) && p.transcript.some(l => typeof l.startSec === 'number')) {
+          partsPayload[i] = {
+            partStartSec: typeof p.partStartSec === 'number' ? p.partStartSec : p.transcript[0]?.startSec,
+            transcript: p.transcript.map(l => Object.assign({}, l))
+          };
+        }
+      });
+      syncMap[t.id] = { parts: partsPayload, updatedAt: Date.now() };
+      safeSet(TRANSCRIPT_SYNC_KEY, syncMap);
+    } catch (e) {}
+    // 2. Also update custom test in STORAGE_KEYS.TESTS if present
     const customTests = safeGet(STORAGE_KEYS.TESTS, []);
     const idx = customTests.findIndex(item => item.id === t.id);
     if (idx >= 0) {
       customTests[idx] = t;
       safeSet(STORAGE_KEYS.TESTS, customTests);
     }
+    // 3. Also update matching listening section inside STORAGE_KEYS.FULLTESTS if present
+    const fullTests = safeGet(STORAGE_KEYS.FULLTESTS, []);
+    let ftChanged = false;
+    fullTests.forEach(ft => {
+      if (ft?.listening && ft.listening.id === t.id) {
+        ft.listening = t;
+        ftChanged = true;
+      }
+    });
+    if (ftChanged) safeSet(STORAGE_KEYS.FULLTESTS, fullTests);
   }
 
   function blobToBase64Data(blob) {
@@ -7246,6 +7275,20 @@ ${numberedScript}`;
   // =========================================================================
   function hydrateSyncedTranscriptFromStorage(test) {
     if (!test || !test.id || !Array.isArray(test.parts)) return;
+    // Check dedicated persistent sync cache first
+    const syncMap = safeGet(TRANSCRIPT_SYNC_KEY, {});
+    const cached = syncMap && syncMap[test.id] ? syncMap[test.id].parts : null;
+    if (cached) {
+      test.parts.forEach((p, idx) => {
+        const entry = cached[idx];
+        if (!entry || !Array.isArray(entry.transcript)) return;
+        const curHasTs = Array.isArray(p.transcript) && p.transcript.some(l => typeof l.startSec === 'number');
+        if (!curHasTs && entry.transcript.some(l => typeof l.startSec === 'number')) {
+          p.transcript = entry.transcript.map(l => Object.assign({}, l));
+          if (typeof entry.partStartSec === 'number') p.partStartSec = entry.partStartSec;
+        }
+      });
+    }
     const saved = safeGet(STORAGE_KEYS.TESTS, []).find(item => item.id === test.id);
     if (!saved || !Array.isArray(saved.parts)) return;
     test.parts.forEach((p, idx) => {
@@ -10646,15 +10689,13 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
     if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A', 'OPTION'].includes(target.tagName)) return false;
     if (target.closest('button, a, input, textarea, select, [contenteditable="true"], #vocab-mini-popup, #modal-dict, #selection-toolbar')) return false;
     const lpModal = document.getElementById('modal-listening-practice');
-    if (lpModal && !lpModal.classList.contains('hidden') && lpModal.contains(target)) return true;
+    if (lpModal && lpModal.contains(target)) return false;
     const revTrans = document.getElementById('listening-review-transcript');
     if (revTrans && revTrans.contains(target)) return true;
     const resView = document.getElementById('view-results');
     if (resView && !resView.classList.contains('hidden') && resView.contains(target)) return true;
     const transBody = document.getElementById('transcript-body');
     if (transBody && transBody.contains(target)) return true;
-    const lpArea = document.getElementById('lp-transcript-area');
-    if (lpArea && lpArea.contains(target)) return true;
     const leftPane = document.getElementById('left-pane');
     const rightPane = document.getElementById('right-pane');
     if (state.reviewMode && ((leftPane && leftPane.contains(target)) || (rightPane && rightPane.contains(target)))) return true;
@@ -12474,28 +12515,72 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
     const tried = new Set();
     let lastErr = '';
 
-    const tryModelList = async models => {
+    const COOLDOWN_STORE_KEY = 'ielvo_ai_cooldowns_v1';
+    const loadCooldowns = () => {
+      try { return JSON.parse(sessionStorage.getItem(COOLDOWN_STORE_KEY) || '{}') || {}; } catch (e) { return {}; }
+    };
+    const saveCooldowns = map => {
+      try { sessionStorage.setItem(COOLDOWN_STORE_KEY, JSON.stringify(map)); } catch (e) {}
+    };
+    const cooldowns = loadCooldowns();
+    const isRateLimitedErr = err => {
+      const msg = String(err?.apiMsg || err?.message || '');
+      return err?.status === 429 || /quota|rate.?limit|resource_exhausted|too many requests|limit exceeded/i.test(msg);
+    };
+    const markModelCooldown = (model, err) => {
+      const msg = String(err?.apiMsg || err?.message || '');
+      const retryMatch = msg.match(/retry\s+in\s+([\d.]+)\s*s/i);
+      const waitMs = retryMatch
+        ? Math.min(10 * 60 * 1000, Math.max(45 * 1000, Math.ceil(parseFloat(retryMatch[1]) * 1000)))
+        : 5 * 60 * 1000;
+      cooldowns[model] = Date.now() + waitMs;
+      saveCooldowns(cooldowns);
+    };
+    const clearModelCooldown = model => {
+      if (cooldowns[model]) { delete cooldowns[model]; saveCooldowns(cooldowns); }
+    };
+
+    const tryModelList = async (models, skipCooledDown = true) => {
+      const now = Date.now();
+      const cooledList = [];
       for (const model of models) {
         if (tried.has(model)) continue;
+        if (skipCooledDown && cooldowns[model] && cooldowns[model] > now) {
+          cooledList.push(model);
+          continue;
+        }
         tried.add(model);
         try {
-          return await invokeSingleGeminiModel(model, key, promptText, genConfig, useThinking);
+          const ok = await invokeSingleGeminiModel(model, key, promptText, genConfig, useThinking);
+          clearModelCooldown(model);
+          return ok;
         } catch (e) {
           lastErr = e.message;
           if (e.status === 400 && /API key not valid/i.test(e.apiMsg || '')) {
             throw new Error('Gemini API Key không hợp lệ. Vui lòng kiểm tra lại tại aistudio.google.com.');
+          }
+          if (isRateLimitedErr(e)) {
+            markModelCooldown(model, e);
+            continue;
           }
           if (e.status === 400 && (useThinking || genConfig.responseMimeType)) {
             try {
               const fallbackCfg = Object.assign({}, genConfig);
               delete fallbackCfg.responseMimeType;
               delete fallbackCfg.thinkingConfig;
-              return await invokeSingleGeminiModel(model, key, promptText, fallbackCfg, false);
+              const ok2 = await invokeSingleGeminiModel(model, key, promptText, fallbackCfg, false);
+              clearModelCooldown(model);
+              return ok2;
             } catch (e2) {
               lastErr = e2.message;
+              if (isRateLimitedErr(e2)) markModelCooldown(model, e2);
             }
           }
         }
+      }
+      // If all non-cooled models failed, try cooled-down models once in case quota just reset
+      if (skipCooledDown && cooledList.length) {
+        return await tryModelList(cooledList, false);
       }
       return null;
     };
@@ -14288,9 +14373,11 @@ ${essay}`;
   }
 
   function loginWithCredentials(username, password) {
+    const latestUsers = safeGet(STORAGE_KEYS.USERS, null);
+    if (Array.isArray(latestUsers) && latestUsers.length) state.users = latestUsers;
     const uname = (username || '').trim().toLowerCase();
     const pass = (password || '').trim();
-    const found = state.users.find(u => ((u.username || '').toLowerCase() === uname || (u.email || '').toLowerCase() === uname) && u.password === pass);
+    const found = state.users.find(u => ((u.username || '').trim().toLowerCase() === uname || (u.email || '').trim().toLowerCase() === uname) && String(u.password || '').trim() === pass);
     if (!found) {
       const msg = 'Sai tên đăng nhập hoặc mật khẩu. Vui lòng kiểm tra lại.';
       ['login-error', 'auth-login-error'].forEach(id => {
@@ -14444,7 +14531,17 @@ ${essay}`;
       document.getElementById('btn-acc-save-name')?.addEventListener('click', () => {
         const nn = (document.getElementById('acc-edit-name')?.value || '').trim();
         if (!nn) { showToast('Vui lòng nhập họ tên.', 'error'); return; }
-        u.name = nn;
+        const latestUsers = safeGet(STORAGE_KEYS.USERS, state.users);
+        if (Array.isArray(latestUsers) && latestUsers.length) state.users = latestUsers;
+        const target = state.users.find(x => x.id === u.id || (x.username || '').toLowerCase() === (u.username || '').toLowerCase());
+        if (target) {
+          target.name = nn;
+          target.updatedAt = Date.now();
+          state.currentUser = target;
+        } else {
+          u.name = nn;
+          state.users.push(u);
+        }
         safeSet(STORAGE_KEYS.USERS, state.users);
         applyRoleUI();
         if (state.hubTab === 'classroom') renderClassroom();
@@ -14453,9 +14550,20 @@ ${essay}`;
       document.getElementById('btn-acc-save-pass')?.addEventListener('click', () => {
         const np = (document.getElementById('acc-new-pass')?.value || '').trim();
         if (np.length < 4) { showToast('Mật khẩu mới cần ít nhất 4 ký tự.', 'error'); return; }
-        u.password = np;
+        const latestUsers = safeGet(STORAGE_KEYS.USERS, state.users);
+        if (Array.isArray(latestUsers) && latestUsers.length) state.users = latestUsers;
+        const target = state.users.find(x => x.id === u.id || (x.username || '').toLowerCase() === (u.username || '').toLowerCase());
+        if (target) {
+          target.password = np;
+          target.updatedAt = Date.now();
+          state.currentUser = target;
+        } else {
+          u.password = np;
+          u.updatedAt = Date.now();
+          state.users.push(u);
+        }
         safeSet(STORAGE_KEYS.USERS, state.users);
-        showToast('Đã cập nhật mật khẩu thành công.', 'success');
+        showToast('Đã đổi và lưu mật khẩu mới thành công.', 'success');
         document.getElementById('acc-new-pass').value = '';
       });
     }
@@ -18070,6 +18178,10 @@ service cloud.firestore {
         _cloudPulling = false;
         if (changed) {
           state.users = safeGet(STORAGE_KEYS.USERS, state.users);
+    if (state.currentUser) {
+      const syncedMe = state.users.find(x => x.id === state.currentUser.id || (x.username || '').toLowerCase() === (state.currentUser.username || '').toLowerCase());
+      if (syncedMe) state.currentUser = syncedMe;
+    }
           state.classes = safeGet(STORAGE_KEYS.CLASSES, state.classes);
           state.assignments = safeGet(STORAGE_KEYS.ASSIGNMENTS, state.assignments);
           state.submissions = safeGet(STORAGE_KEYS.SUBMISSIONS, state.submissions);
@@ -18161,6 +18273,10 @@ service cloud.firestore {
       });
       if (updatedCount > 0) {
         state.users = safeGet(STORAGE_KEYS.USERS, state.users);
+    if (state.currentUser) {
+      const syncedMe = state.users.find(x => x.id === state.currentUser.id || (x.username || '').toLowerCase() === (state.currentUser.username || '').toLowerCase());
+      if (syncedMe) state.currentUser = syncedMe;
+    }
         state.classes = safeGet(STORAGE_KEYS.CLASSES, state.classes);
         state.assignments = safeGet(STORAGE_KEYS.ASSIGNMENTS, state.assignments);
         state.submissions = safeGet(STORAGE_KEYS.SUBMISSIONS, state.submissions);
