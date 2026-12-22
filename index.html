@@ -112,11 +112,6 @@
       border: 1px solid transparent;
       cursor: pointer;
       line-height: 1.5;
-      transition: background-color 0.12s ease, border-color 0.12s ease;
-    }
-    .inspera-opt-row:hover {
-      background-color: rgba(37, 99, 235, 0.05);
-      border-color: rgba(37, 99, 235, 0.18);
     }
     .inspera-opt-row:has(input:checked) {
       background-color: rgba(37, 99, 235, 0.09);
@@ -476,16 +471,14 @@
       margin-left: 6px;
     }
 
+    .custom-scroll {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
     .custom-scroll::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    .custom-scroll::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    .custom-scroll::-webkit-scrollbar-thumb {
-      background: #94a3b8;
-      border-radius: 4px;
+      display: none;
+      width: 0;
+      height: 0;
     }
 
     body.contrast-dark input[type="text"],
@@ -657,11 +650,7 @@
 
     /* Interactive exam option rows & flag buttons */
     .inspera-opt-row {
-      transition: background-color 150ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease;
       border-radius: 6px;
-    }
-    .inspera-opt-row:hover {
-      transform: translateX(2px);
     }
     [data-flag-q].is-flagged-btn svg {
       animation: ielvoFlagBtnPop 240ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -1984,6 +1973,11 @@ What are the drawbacks of mass tourism?"></textarea>
         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
       </button>
     </div>
+
+    <!-- Single Floating CD-IELTS Active-Question Bookmark Flag -->
+    <button type="button" id="floating-focus-flag" class="hidden fixed z-[45] p-1.5 rounded-md hover:bg-slate-200/70 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer" title="Đánh dấu câu đang chọn" aria-label="Đánh dấu câu đang chọn">
+      <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 4a2 2 0 012-2h10a2 2 0 012 2v18l-7-4.5L5 22V4z"/></svg>
+    </button>
 
     <!-- Authentic Inspera Very Bottom Status Bar -->
     <footer class="h-10 px-3 sm:px-5 border-t exam-theme-border exam-theme-surface flex items-center justify-between gap-3 shrink-0 text-xs select-none">
@@ -4643,17 +4637,39 @@ You should say:
 
     wrap.querySelector(`[data-dict-play="${qId}"]`).addEventListener('click', () => {
       const audioEl = document.getElementById('custom-audio-el');
-      if (state.activeTest.audioUrl && audioEl && audioEl.src && typeof q.audioTimestamp === 'number') {
-        audioEl.currentTime = Math.max(0, q.audioTimestamp - 3);
+      const hasStart = typeof q.startSec === 'number' || typeof q.audioTimestamp === 'number';
+      if (state.audioUsingFile && audioEl && audioEl.getAttribute('src') && hasStart) {
+        const clipStart = typeof q.startSec === 'number' ? Math.max(0, q.startSec) : Math.max(0, q.audioTimestamp - 2);
+        const clipEnd = typeof q.endSec === 'number' ? q.endSec : (clipStart + 7.5);
+        if (state.dictationStopHandler) {
+          audioEl.removeEventListener('timeupdate', state.dictationStopHandler);
+          state.dictationStopHandler = null;
+        }
+        audioEl.currentTime = clipStart;
+        state.audioPaused = false;
+        const onTick = () => {
+          if (audioEl.currentTime >= clipEnd) {
+            audioEl.pause();
+            state.audioPaused = true;
+            syncAudioPlayPauseIcon(false);
+            audioEl.removeEventListener('timeupdate', onTick);
+            state.dictationStopHandler = null;
+          }
+        };
+        state.dictationStopHandler = onTick;
+        audioEl.addEventListener('timeupdate', onTick);
         audioEl.play().catch(() => {});
+        syncAudioPlayPauseIcon(true);
         return;
       }
       if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
+        try { window.speechSynthesis.cancel(); } catch (e) {}
         const u = new SpeechSynthesisUtterance(target);
         u.lang = 'en-GB';
-        u.rate = parseFloat(document.getElementById('audio-inline-speed')?.value || '0.95') || 0.95;
-        window.speechSynthesis.speak(u);
+        u.volume = state.audioVolume ?? 1;
+        // Natural IELTS audio pace (slightly slower than default browser TTS)
+        u.rate = 0.88;
+        setTimeout(() => { try { window.speechSynthesis.speak(u); } catch (e) {} }, 50);
       }
     });
 
@@ -4877,9 +4893,11 @@ You should say:
       lpStopAudio();
       const totalChars = lines.reduce((a, l) => a + l.text.length, 0) || 1;
       const charsBefore = lines.slice(0, lineIdx).reduce((a, l) => a + l.text.length, 0);
-      const estSec = typeof lines[lineIdx].time === 'number'
-        ? lines[lineIdx].time
-        : (charsBefore / totalChars) * audioEl.duration;
+      const estSec = typeof lines[lineIdx].startSec === 'number'
+        ? lines[lineIdx].startSec
+        : (typeof lines[lineIdx].time === 'number'
+          ? lines[lineIdx].time
+          : (charsBefore / totalChars) * audioEl.duration);
       audioEl.currentTime = Math.max(0, Math.min(audioEl.duration - 0.5, estSec));
       audioEl.playbackRate = parseFloat(document.getElementById('lp-speed-select')?.value || '1') || 1;
       audioEl.play().catch(() => {});
@@ -4908,6 +4926,19 @@ You should say:
     }
     const line = lines[lineIdx];
     lpHighlightLine(lineIdx);
+    if (!lpState.hasFileAudio && lines.length) {
+      const rate = parseFloat(document.getElementById('lp-speed-select')?.value || '1') || 1;
+      const totalChars = Math.max(1, lines.reduce((a, l) => a + (l.text || '').length, 0));
+      const beforeChars = lines.slice(0, lineIdx).reduce((a, l) => a + (l.text || '').length, 0);
+      const totalSec = Math.max(1, Math.round(totalChars / (14.5 * rate) + lines.length * 0.45));
+      const curSec = Math.round((beforeChars / totalChars) * totalSec);
+      const curEl = document.getElementById('lp-time-cur');
+      const durEl = document.getElementById('lp-time-dur');
+      const seekBar = document.getElementById('lp-seek-bar');
+      if (curEl) curEl.textContent = formatTime(curSec);
+      if (durEl) durEl.textContent = formatTime(totalSec);
+      if (seekBar) seekBar.value = String((curSec / totalSec) * 100);
+    }
     const u = new SpeechSynthesisUtterance(line.text);
     u.lang = 'en-GB';
     u.rate = parseFloat(document.getElementById('lp-speed-select')?.value || '1') || 1;
@@ -4966,6 +4997,7 @@ You should say:
           lpStopAudio();
           lpState.partIdx = parseInt(btn.dataset.lpPart, 10);
           lpState.activeLineIdx = -1;
+          lpLoadAudioForCurrentPart();
           renderListeningPracticeContent();
         });
       });
@@ -4992,12 +5024,29 @@ You should say:
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-slate-600">Bấm vào dòng bất kỳ để nghe từ đó.</span>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-semibold cursor-pointer transition" title="Nạp file phụ đề .srt hoặc .vtt để đồng bộ chữ chuẩn từng giây">
+            + Nạp .SRT/.VTT
+            <input type="file" id="lp-srt-file-input" accept=".srt,.vtt,text/vtt" class="hidden" />
+          </label>
           <button type="button" id="lp-btn-toggle-hide" class="px-3 py-1 rounded-lg border text-xs font-semibold transition ${lpState.hideText ? 'bg-amber-500 border-amber-500 text-white' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'}">
             ${lpState.hideText ? 'Đang ẩn chữ (Nghe chay) - Bấm để hiện' : 'Ẩn transcript (Nghe chay)'}
           </button>
         </div>
       `;
+      document.getElementById('lp-srt-file-input')?.addEventListener('change', async e => {
+        const f = e.target.files?.[0];
+        if (!f || !state.activeTest) return;
+        const txt = await f.text();
+        const parsed = parseSrtVttToLines(txt);
+        if (!parsed.length) { showToast('Không đọc được dòng phụ đề hợp lệ từ file .SRT/.VTT.', 'error'); return; }
+        const curPart = state.activeTest.parts[lpState.partIdx];
+        if (curPart) {
+          curPart.transcript = parsed;
+          renderListeningPracticeContent();
+          showToast(`Đã đồng bộ ${parsed.length} dòng phụ đề có mốc thời gian chuẩn cho ${curPart.label || 'Part'}.`, 'success');
+        }
+      });
       document.getElementById('lp-btn-toggle-hide')?.addEventListener('click', () => {
         lpState.hideText = !lpState.hideText;
         renderListeningPracticeContent();
@@ -5184,6 +5233,91 @@ You should say:
     });
   }
 
+  function parseSrtVttToLines(rawText) {
+    const clean = String(rawText || '').replace(/\r/g, '').replace(/^WEBVTT[^\n]*\n+/i, '').trim();
+    const blocks = clean.split(/\n{2,}/);
+    const toSec = ts => {
+      const m = String(ts || '').trim().match(/(?:(\d+):)?(\d{1,2}):(\d{1,2})(?:[.,](\d{1,3}))?/);
+      if (!m) return 0;
+      const h = parseInt(m[1] || '0', 10);
+      const min = parseInt(m[2] || '0', 10);
+      const sec = parseInt(m[3] || '0', 10);
+      const ms = parseInt((m[4] || '0').padEnd(3, '0'), 10);
+      return h * 3600 + min * 60 + sec + ms / 1000;
+    };
+    const out = [];
+    blocks.forEach(blk => {
+      const rows = blk.split('\n').map(r => r.trim()).filter(Boolean);
+      const timeIdx = rows.findIndex(r => r.includes('-->'));
+      if (timeIdx < 0) return;
+      const [sStr, eStr] = rows[timeIdx].split('-->');
+      const startSec = toSec(sStr);
+      const endSec = toSec((eStr || '').split(/\s+/)[0]);
+      const text = rows.slice(timeIdx + 1).join(' ').replace(/<[^>]+>/g, '').trim();
+      if (text) out.push({ label: '', text, startSec, endSec });
+    });
+    return out;
+  }
+
+  function lpLoadAudioForCurrentPart() {
+    const test = state.activeTest;
+    if (!test) return;
+    const audioEl = document.getElementById('lp-audio-el');
+    const seekWrap = document.getElementById('lp-seek-wrap');
+    const curEl = document.getElementById('lp-time-cur');
+    const durEl = document.getElementById('lp-time-dur');
+    const seekBar = document.getElementById('lp-seek-bar');
+    const activePart = (test.parts || [])[lpState.partIdx];
+    const perPartAudio = (activePart && activePart.audioUrl) || (Array.isArray(test.partAudioUrls) ? test.partAudioUrls[lpState.partIdx] : null) || null;
+    const chosenAudio = perPartAudio || test.audioUrl || null;
+    lpState.hasFileAudio = Boolean(chosenAudio);
+    lpState.usingFullAudioFallback = Boolean(!perPartAudio && test.audioUrl);
+    if (curEl) curEl.textContent = '00:00';
+    if (durEl) durEl.textContent = '00:00';
+    if (seekBar) seekBar.value = '0';
+
+    if (chosenAudio && audioEl) {
+      seekWrap?.classList.remove('hidden');
+      resolvePlayableAudioUrl(chosenAudio).then(url => {
+        if (!url) return;
+        const needReload = audioEl.getAttribute('src') !== url;
+        if (needReload) {
+          audioEl.src = url;
+          audioEl.load();
+        }
+        audioEl.volume = state.audioVolume;
+        audioEl.playbackRate = parseFloat(document.getElementById('lp-speed-select')?.value || '1') || 1;
+        const partStart = typeof activePart?.partStartSec === 'number'
+          ? activePart.partStartSec
+          : (typeof activePart?.transcript?.[0]?.startSec === 'number' && lpState.usingFullAudioFallback ? activePart.transcript[0].startSec : 0);
+        const setInitialPos = () => {
+          if (isFinite(audioEl.duration) && audioEl.duration > 0) {
+            if (durEl) durEl.textContent = formatTime(Math.floor(audioEl.duration));
+            if (partStart > 0 && partStart < audioEl.duration) {
+              audioEl.currentTime = partStart;
+              if (curEl) curEl.textContent = formatTime(Math.floor(partStart));
+              if (seekBar) seekBar.value = String((partStart / audioEl.duration) * 100);
+            } else {
+              audioEl.currentTime = 0;
+            }
+          }
+        };
+        if (isFinite(audioEl.duration) && audioEl.duration > 0) setInitialPos();
+        else audioEl.addEventListener('loadedmetadata', setInitialPos, { once: true });
+      });
+    } else {
+      if (audioEl) { audioEl.pause(); audioEl.removeAttribute('src'); audioEl.load(); }
+      seekWrap?.classList.remove('hidden');
+      const lines = lpGetCurrentPartLines();
+      const rate = parseFloat(document.getElementById('lp-speed-select')?.value || '1') || 1;
+      const totalChars = lines.reduce((a, l) => a + (l.text || '').length, 0);
+      const estDur = Math.max(1, Math.round(totalChars / (14.5 * rate) + lines.length * 0.45));
+      if (curEl) curEl.textContent = '00:00';
+      if (durEl) durEl.textContent = formatTime(estDur);
+      if (seekBar) seekBar.value = '0';
+    }
+  }
+
   function openListeningRepracticeModal(initialMode = 'readalong') {
     const test = state.activeTest;
     if (!test || test.module !== 'listening') {
@@ -5200,24 +5334,7 @@ You should say:
     lpState.activeLineIdx = -1;
 
     document.getElementById('lp-modal-title').textContent = `Luyện lại: ${test.source || test.title}`;
-    const audioEl = document.getElementById('lp-audio-el');
-    const seekWrap = document.getElementById('lp-seek-wrap');
-    const activePart = (test.parts || [])[lpState.partIdx];
-    const partAudio = (activePart && activePart.audioUrl) || (Array.isArray(test.partAudioUrls) ? test.partAudioUrls[lpState.partIdx] : null) || test.audioUrl || null;
-    lpState.hasFileAudio = Boolean(partAudio);
-    if (partAudio && audioEl) {
-      seekWrap?.classList.remove('hidden');
-      resolvePlayableAudioUrl(partAudio).then(url => {
-        if (url) {
-          audioEl.src = url;
-          audioEl.volume = state.audioVolume;
-          audioEl.playbackRate = parseFloat(document.getElementById('lp-speed-select')?.value || '1') || 1;
-        }
-      });
-    } else {
-      if (audioEl) { audioEl.removeAttribute('src'); audioEl.load(); }
-      seekWrap?.classList.add('hidden');
-    }
+    lpLoadAudioForCurrentPart();
 
     lpApplyVolume(state.audioVolume);
     renderListeningPracticeContent();
@@ -6743,6 +6860,7 @@ You should say:
       syncMobilePanes();
     } else if (moduleType === 'listening') {
       leftPane.classList.add('hidden');
+      resizer.classList.remove('md:flex');
       resizer.classList.add('hidden');
       mobileTabs.classList.add('hidden');
       rightPane.classList.remove('hidden', 'md:w-1/2');
@@ -6757,6 +6875,7 @@ You should say:
     } else if (isSpFullLive) {
       // Speaking Full Test Mode: clean single centered question + recording canvas
       leftPane.classList.add('hidden');
+      resizer.classList.remove('md:flex');
       resizer.classList.add('hidden');
       mobileTabs.classList.add('hidden');
       rightPane.classList.remove('hidden', 'md:w-1/2');
@@ -6819,7 +6938,7 @@ You should say:
       strictBadge.textContent = `Strict: ${state.tabSwitches || 0} chuyển tab`;
     }
     document.getElementById('btn-view-summary').classList.toggle('hidden', !isRev);
-    document.getElementById('btn-toggle-transcript').classList.toggle('hidden', !(isRev && state.activeTest.module === 'listening'));
+    document.getElementById('btn-toggle-transcript')?.classList.add('hidden');
     document.getElementById('btn-exam-listening-repractice')?.classList.toggle('hidden', !(isRev && state.activeTest.module === 'listening'));
     document.getElementById('review-flag-wrap')?.classList.add('hidden');
   }
@@ -7417,7 +7536,7 @@ You should say:
                     return `
                     <tr>
                       ${row.map(cell => `<td class="whitespace-pre-line leading-7">${replaceInlineInputs(cell, qMap)}</td>`).join('')}
-                      ${!state.reviewMode ? `<td class="w-10 text-right align-middle">${renderRowBookmarks(rowQIds)}</td>` : ''}
+                      
                     </tr>
                   `;
                   }).join('')}
@@ -7526,7 +7645,7 @@ You should say:
                     <tr>
                       <th></th>
                       ${cols.map(c => `<th>${c}</th>`).join('')}
-                      ${!state.reviewMode ? '<th class="w-10"></th>' : ''}
+                      
                     </tr>
                   </thead>
                   <tbody>
@@ -7546,7 +7665,7 @@ You should say:
                               </td>
                             `;
                           }).join('')}
-                          ${!state.reviewMode ? `<td class="w-10 text-center">${renderInlineBookmark(q.id, true)}</td>` : ''}
+                          
                         </tr>
                       `;
                     }).join('')}
@@ -7698,7 +7817,7 @@ You should say:
                   <tr>
                     <th></th>
                     ${cols.map(c => `<th>${c}</th>`).join('')}
-                    ${!state.reviewMode ? '<th class="w-10"></th>' : ''}
+                    
                   </tr>
                 </thead>
                 <tbody>
@@ -7716,7 +7835,7 @@ You should say:
                             </td>
                           `;
                         }).join('')}
-                        ${!state.reviewMode ? `<td class="w-10 text-center">${renderInlineBookmark(q.id, true)}</td>` : ''}
+                        
                       </tr>
                     `;
                   }).join('')}
@@ -7957,21 +8076,70 @@ You should say:
     });
   }
 
-  function renderInlineBookmark(qId, compact = false) {
-    const flagged = Boolean(state.flags[qId]);
-    const padCls = compact ? 'p-1' : 'p-1';
-    const sizeCls = compact ? 'w-4 h-4' : 'w-[18px] h-[18px]';
-    return `
-      <button type="button" data-flag-q="${qId}" class="${padCls} inline-flex items-center justify-center rounded hover:bg-slate-200/60 transition shrink-0 ${flagged ? 'text-amber-600 is-flagged-btn' : 'text-slate-600 hover:text-slate-900'}" title="Đánh dấu câu ${qId}">
-        <svg class="${sizeCls}" fill="${flagged ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 4a2 2 0 012-2h10a2 2 0 012 2v18l-7-4.5L5 22V4z"/></svg>
-      </button>
-    `;
+  function renderInlineBookmark() { return ''; }
+  function renderRowBookmarks() { return ''; }
+
+  function updateFloatingFocusFlag() {
+    const btn = document.getElementById('floating-focus-flag');
+    if (!btn) return;
+    const examView = document.getElementById('view-exam');
+    const rightPane = document.getElementById('right-pane');
+    const test = state.activeTest;
+    const qId = state.activeQuestionId;
+    if (!examView || examView.classList.contains('hidden') || !rightPane || !test || state.reviewMode ||
+        (test.module !== 'listening' && test.module !== 'reading') || !qId) {
+      btn.classList.add('hidden');
+      return;
+    }
+    const targetEl = document.getElementById(`q-card-${qId}`) || rightPane.querySelector(`[data-q-input="${qId}"]`);
+    if (!targetEl || !rightPane.contains(targetEl)) {
+      btn.classList.add('hidden');
+      return;
+    }
+    const anchorRow = targetEl.closest('tr, li, .inspera-q-card, .note-line') || targetEl;
+    const cardBox = targetEl.closest('table, .inspera-q-card, .border, section') || rightPane;
+    const paneRect = rightPane.getBoundingClientRect();
+    const rowRect = anchorRow.getBoundingClientRect();
+    const boxRect = cardBox.getBoundingClientRect();
+    if (rowRect.bottom < paneRect.top + 8 || rowRect.top > paneRect.bottom - 8) {
+      btn.classList.add('hidden');
+      return;
+    }
+    const topPx = Math.max(paneRect.top + 6, Math.min(paneRect.bottom - 34, rowRect.top + (Math.min(rowRect.height, 44) - 28) / 2));
+    const rightEdge = Math.min(window.innerWidth - 36, Math.max(boxRect.right + 10, paneRect.right - 40));
+    btn.style.top = `${Math.round(topPx)}px`;
+    btn.style.left = `${Math.round(rightEdge)}px`;
+    const isFlagged = Boolean(state.flags[qId]);
+    btn.dataset.activeFlagQ = String(qId);
+    btn.title = isFlagged ? `Bỏ gắn cờ câu ${qId}` : `Gắn cờ câu ${qId}`;
+    btn.classList.toggle('text-amber-600', isFlagged);
+    btn.classList.toggle('text-slate-600', !isFlagged);
+    const svg = btn.querySelector('svg');
+    if (svg) svg.setAttribute('fill', isFlagged ? 'currentColor' : 'none');
+    btn.classList.remove('hidden');
   }
 
-  function renderRowBookmarks(qIds) {
-    if (state.reviewMode || !qIds || !qIds.length) return '';
-    return `<div class="flex items-center gap-0.5 shrink-0">${qIds.map(id => renderInlineBookmark(id, true)).join('')}</div>`;
-  }
+  document.getElementById('floating-focus-flag')?.addEventListener('click', () => {
+    const qId = parseInt(document.getElementById('floating-focus-flag')?.dataset.activeFlagQ || state.activeQuestionId || '0', 10);
+    if (!qId) return;
+    state.flags[qId] = !state.flags[qId];
+    renderInsperaBottomNav();
+    updateFloatingFocusFlag();
+  });
+  document.getElementById('right-pane')?.addEventListener('scroll', () => requestAnimationFrame(updateFloatingFocusFlag), { passive: true });
+  document.getElementById('right-pane')?.addEventListener('focusin', e => {
+    const inp = e.target.closest('[data-q-input], [data-multi-group], [data-q-card]');
+    if (!inp) return;
+    const rawId = inp.dataset.qInput || (inp.dataset.multiGroup ? inp.dataset.multiGroup.split(',')[0] : inp.dataset.qCard);
+    const num = parseInt(rawId, 10);
+    if (num && num !== state.activeQuestionId) {
+      state.activeQuestionId = num;
+      renderInsperaBottomNav();
+    }
+    requestAnimationFrame(updateFloatingFocusFlag);
+  });
+  document.getElementById('right-pane')?.addEventListener('click', () => requestAnimationFrame(updateFloatingFocusFlag));
+  window.addEventListener('resize', () => requestAnimationFrame(updateFloatingFocusFlag), { passive: true });
 
   function renderBlockExplanations(questions) {
     if (!questions || !questions.length) return '';
@@ -8153,9 +8321,10 @@ You should say:
     }).join('');
 
     const chkFlag = document.getElementById('chk-flag-current');
-    if (chkFlag && state.activeQuestionId !== null) {
+    if (chkFlag) {
       chkFlag.checked = Boolean(state.flags[state.activeQuestionId]);
     }
+    if (typeof updateFloatingFocusFlag === 'function') requestAnimationFrame(updateFloatingFocusFlag);
   }
 
   // =========================================================================
@@ -8203,50 +8372,85 @@ You should say:
 
     container.querySelectorAll('.hl-evidence').forEach(span => span.replaceWith(document.createTextNode(span.textContent)));
 
-    const targetQuote = q.evidence || findBestSentenceLocal(q, state.activeTest.parts[state.activePartIdx]);
+    const targetQuote = (q.evidence || '').trim() || findBestSentenceLocal(q, state.activeTest.parts[state.activePartIdx]);
     if (!targetQuote) {
-      showToast('Chưa tìm thấy trích dẫn khớp trực tiếp.', 'info');
+      showToast(`Câu ${qId} chưa có dẫn chứng gắn sẵn trong file đề.`, 'info');
       return;
     }
 
+    const normForMatch = s => String(s || '')
+      .replace(/[‘’]/g, "'")
+      .replace(/[“”]/g, '"')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+    const qNorm = normForMatch(targetQuote);
+
     let matchedEl = null;
     for (const p of container.querySelectorAll('p')) {
-      if (p.textContent.toLowerCase().includes(targetQuote.toLowerCase())) {
-        const regex = new RegExp(escapeRegex(targetQuote), 'i');
-        if (regex.test(p.innerHTML)) {
-          p.innerHTML = p.innerHTML.replace(regex, m => `<mark class="hl-evidence">${m}</mark>`);
-          matchedEl = p.querySelector('.hl-evidence');
+      const pNorm = normForMatch(p.textContent);
+      if (!pNorm.includes(qNorm)) continue;
+      // Build flexible whitespace/quote regex that matches inside plain text nodes without breaking HTML tags
+      const parts = targetQuote.trim().split(/\s+/).map(w => escapeRegex(w).replace(/['’]/g, "['’]").replace(/["“”]/g, '["“”]'));
+      const flexRe = new RegExp(parts.join('\\s+'), 'i');
+      const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT, null);
+      let node;
+      while ((node = walker.nextNode())) {
+        const m = flexRe.exec(node.nodeValue || '');
+        if (m) {
+          const before = node.nodeValue.slice(0, m.index);
+          const hit = node.nodeValue.slice(m.index, m.index + m[0].length);
+          const after = node.nodeValue.slice(m.index + m[0].length);
+          const frag = document.createDocumentFragment();
+          if (before) frag.appendChild(document.createTextNode(before));
+          const mark = document.createElement('mark');
+          mark.className = 'hl-evidence';
+          mark.textContent = hit;
+          frag.appendChild(mark);
+          if (after) frag.appendChild(document.createTextNode(after));
+          node.parentNode.replaceChild(frag, node);
+          matchedEl = mark;
           break;
         }
       }
+      if (!matchedEl) {
+        // Fallback: highlight entire matching paragraph subtly if quote spans across nested inline tags
+        p.classList.add('bg-amber-100/80', 'rounded', 'px-1.5', 'py-0.5');
+        matchedEl = p;
+      }
+      break;
     }
 
     if (matchedEl) {
       matchedEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      showToast(`Đã tô sáng dẫn chứng Câu ${qId}.`, 'success');
     } else {
-      showToast('Đã mở nội dung gốc để đối chiếu.', 'info');
+      showToast(`Không khớp nguyên văn dẫn chứng Câu ${qId} trong đoạn văn.`, 'info');
     }
   }
 
   function findBestSentenceLocal(q, part) {
-    const blocks = part.paragraphs || part.transcript || [];
-    const stopwords = new Set(['the','and','for','that','with','from','this','are','was','were','have','has','not','but','they','their','which','into','more','than']);
-    const tokens = ((q.prompt || '') + ' ' + (q.answer || '')).toLowerCase().match(/[a-z]{3,}/g) || [];
-    const keywords = [...new Set(tokens.filter(t => !stopwords.has(t)))];
-    if (!keywords.length) return '';
+    // High-confidence local fallback ONLY (avoid highlighting unrelated sentences)
+    const blocks = part?.paragraphs || part?.transcript || [];
+    const ansRaw = String(q?.answer || '').split('/')[0].trim();
+    const isBoolAns = /^(true|false|not given|yes|no|[a-i]|i{1,3}|iv|v|vi{0,3}|ix|x)$/i.test(ansRaw);
+    const stopwords = new Set(['the','and','for','that','with','from','this','are','was','were','have','has','not','but','they','their','which','into','more','than','about','there','would','could','should']);
+    const promptTokens = String(q?.prompt || '').toLowerCase().match(/[a-z]{4,}/g) || [];
+    const keywords = [...new Set(promptTokens.filter(t => !stopwords.has(t)))];
 
     let bestSentence = '';
     let bestScore = 0;
     blocks.forEach(b => {
-      b.text.split(/(?<=[.!?])\s+/).forEach(s => {
+      String(b.text || '').split(/(?<=[.!?])\s+/).forEach(s => {
         const low = s.toLowerCase();
         let score = 0;
-        keywords.forEach(k => { if (low.includes(k)) score++; });
+        if (!isBoolAns && ansRaw.length >= 3 && new RegExp(`\b${escapeRegex(ansRaw.toLowerCase())}\b`, 'i').test(low)) {
+          score += 3;
+        }
+        keywords.forEach(k => { if (low.includes(k)) score += 1; });
         if (score > bestScore) { bestScore = score; bestSentence = s.trim(); }
       });
     });
-    return bestScore >= 2 ? bestSentence : '';
+    return bestScore >= 3 ? bestSentence : '';
   }
 
   async function runDeepExplanation(qId) {
@@ -9143,7 +9347,50 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
     if (dotEl) dotEl.classList.toggle('hidden', !isPlaying);
   }
 
-  function playListeningPlaylistAt(idx) {
+  function preloadAudioPlaylistDurations(playlist) {
+    if (!Array.isArray(playlist) || playlist.length <= 1) return;
+    state.audioPlaylistDurations = playlist.map(() => 0);
+    playlist.forEach((track, i) => {
+      resolvePlayableAudioUrl(track.url).then(url => {
+        if (!url) return;
+        const probe = new Audio();
+        probe.preload = 'metadata';
+        probe.addEventListener('loadedmetadata', () => {
+          if (isFinite(probe.duration) && probe.duration > 0 && state.audioPlaylist === playlist) {
+            state.audioPlaylistDurations[i] = probe.duration;
+            syncAudioTimelineUI();
+          }
+        }, { once: true });
+        probe.src = url;
+      }).catch(() => {});
+    });
+  }
+
+  function getPlaylistVirtualTimeInfo() {
+    const playlist = state.audioPlaylist || [];
+    const audioEl = document.getElementById('custom-audio-el');
+    if (!playlist.length || !audioEl) return { cur: 0, total: 0, pct: 0, multi: false };
+    if (playlist.length === 1) {
+      const dur = isFinite(audioEl.duration) && audioEl.duration > 0 ? audioEl.duration : 0;
+      const cur = Math.max(0, audioEl.currentTime || 0);
+      return { cur, total: dur, pct: dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0, multi: false };
+    }
+    const durs = Array.isArray(state.audioPlaylistDurations) && state.audioPlaylistDurations.length === playlist.length
+      ? state.audioPlaylistDurations
+      : playlist.map(() => 0);
+    const activeIdx = Math.max(0, Math.min(playlist.length - 1, state.audioPlaylistIdx || 0));
+    if (isFinite(audioEl.duration) && audioEl.duration > 0) durs[activeIdx] = audioEl.duration;
+    const known = durs.filter(d => d > 0);
+    const avgKnown = known.length ? (known.reduce((a, b) => a + b, 0) / known.length) : 0;
+    const effDurs = durs.map(d => (d > 0 ? d : avgKnown));
+    const total = effDurs.reduce((a, b) => a + b, 0);
+    const before = effDurs.slice(0, activeIdx).reduce((a, b) => a + b, 0);
+    const cur = before + Math.max(0, audioEl.currentTime || 0);
+    const pct = total > 0 ? Math.min(100, Math.max(0, (cur / total) * 100)) : 0;
+    return { cur, total, pct, multi: true, durs: effDurs };
+  }
+
+  function playListeningPlaylistAt(idx, seekOffsetSec = 0) {
     const playlist = state.audioPlaylist || [];
     const statusEl = document.getElementById('audio-status-text');
     const audioEl = document.getElementById('custom-audio-el');
@@ -9152,12 +9399,15 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
       syncAudioPlayPauseIcon(false);
       return;
     }
+    if (!state.audioPlaylistDurations || state.audioPlaylistDurations.length !== playlist.length) {
+      preloadAudioPlaylistDurations(playlist);
+    }
     state.audioPlaylistIdx = idx;
     const track = playlist[idx];
     const multiLabel = playlist.length > 1 ? ` (${track.label} - ${idx + 1}/${playlist.length})` : '';
 
-    // Auto-switch part tab when stitched per-part audio advances
-    if (track.partIdx >= 0 && state.activeTest && state.activePartIdx !== track.partIdx && !state.reviewMode) {
+    // Auto-switch part tab when stitched per-part audio advances or user seeks into another part
+    if (track.partIdx >= 0 && state.activeTest && state.activePartIdx !== track.partIdx) {
       state.activePartIdx = track.partIdx;
       renderExamPart();
       renderInsperaBottomNav();
@@ -9174,6 +9424,12 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
         syncAudioTimelineUI();
       };
       audioEl.onloadedmetadata = () => {
+        if (state.audioPlaylistDurations && state.audioPlaylistIdx < state.audioPlaylistDurations.length && isFinite(audioEl.duration) && audioEl.duration > 0) {
+          state.audioPlaylistDurations[state.audioPlaylistIdx] = audioEl.duration;
+        }
+        if (seekOffsetSec > 0 && isFinite(audioEl.duration) && audioEl.duration > 0) {
+          audioEl.currentTime = Math.min(Math.max(0, audioEl.duration - 0.05), seekOffsetSec);
+        }
         syncAudioTimelineUI();
       };
       audioEl.onplay = () => {
@@ -9238,11 +9494,12 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
     const audioEl = document.getElementById('custom-audio-el');
     let pct = 0;
     let timeText = '00:00 / 00:00';
-    if (state.audioUsingFile && audioEl && isFinite(audioEl.duration) && audioEl.duration > 0) {
-      const cur = Math.max(0, audioEl.currentTime || 0);
-      const dur = audioEl.duration;
-      pct = Math.min(100, Math.max(0, (cur / dur) * 100));
-      timeText = `${formatTime(Math.floor(cur))} / ${formatTime(Math.floor(dur))}`;
+    if (state.audioUsingFile && audioEl) {
+      const v = getPlaylistVirtualTimeInfo();
+      if (v.total > 0) {
+        pct = v.pct;
+        timeText = `${formatTime(Math.floor(v.cur))} / ${formatTime(Math.floor(v.total))}`;
+      }
     } else if (!state.audioUsingFile && state.audioQueue && state.audioQueue.length) {
       const est = estimateListeningTtsTimeline();
       pct = est.pct;
@@ -9265,9 +9522,12 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
     state.isSeekingAudio = true;
     const audioEl = document.getElementById('custom-audio-el');
     let timeText = '00:00 / 00:00';
-    if (state.audioUsingFile && audioEl && isFinite(audioEl.duration) && audioEl.duration > 0) {
-      const cur = (clamped / 100) * audioEl.duration;
-      timeText = `${formatTime(Math.floor(cur))} / ${formatTime(Math.floor(audioEl.duration))}`;
+    if (state.audioUsingFile && audioEl) {
+      const v = getPlaylistVirtualTimeInfo();
+      if (v.total > 0) {
+        const cur = (clamped / 100) * v.total;
+        timeText = `${formatTime(Math.floor(cur))} / ${formatTime(Math.floor(v.total))}`;
+      }
     } else if (!state.audioUsingFile && state.audioQueue && state.audioQueue.length) {
       const est = estimateListeningTtsTimeline();
       const cur = (clamped / 100) * est.totalSec;
@@ -9289,21 +9549,45 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
     state.isSeekingAudio = false;
     const clamped = Math.min(100, Math.max(0, Number(pct) || 0));
     const audioEl = document.getElementById('custom-audio-el');
-    if (state.audioUsingFile && audioEl && audioEl.getAttribute('src')) {
+    if (state.audioUsingFile && audioEl && state.audioPlaylist && state.audioPlaylist.length) {
       const shouldResume = !state.audioPaused;
-      const applySeek = () => {
-        if (isFinite(audioEl.duration) && audioEl.duration > 0) {
-          audioEl.currentTime = Math.min(Math.max(0, audioEl.duration - 0.05), Math.max(0, (clamped / 100) * audioEl.duration));
-          syncAudioTimelineUI();
-          if (shouldResume) {
-            const p = audioEl.play();
-            if (p && typeof p.catch === 'function') p.catch(() => {});
-            syncAudioPlayPauseIcon(true);
+      const v = getPlaylistVirtualTimeInfo();
+      if (v.multi && v.total > 0 && Array.isArray(v.durs) && v.durs.every(d => d > 0)) {
+        const targetSec = (clamped / 100) * v.total;
+        let acc = 0, targetIdx = v.durs.length - 1, offsetSec = 0;
+        for (let i = 0; i < v.durs.length; i++) {
+          if (acc + v.durs[i] >= targetSec) {
+            targetIdx = i;
+            offsetSec = Math.max(0, targetSec - acc);
+            break;
           }
+          acc += v.durs[i];
         }
-      };
-      if (isFinite(audioEl.duration) && audioEl.duration > 0) applySeek();
-      else audioEl.addEventListener('loadedmetadata', applySeek, { once: true });
+        if (targetIdx !== state.audioPlaylistIdx) {
+          state.audioLoadPaused = !shouldResume;
+          playListeningPlaylistAt(targetIdx, offsetSec);
+          return;
+        }
+        audioEl.currentTime = Math.min(Math.max(0, (audioEl.duration || v.durs[targetIdx]) - 0.05), offsetSec);
+        syncAudioTimelineUI();
+        if (shouldResume) { const p = audioEl.play(); if (p && p.catch) p.catch(() => {}); syncAudioPlayPauseIcon(true); }
+        return;
+      }
+      if (audioEl.getAttribute('src')) {
+        const applySeek = () => {
+          if (isFinite(audioEl.duration) && audioEl.duration > 0) {
+            audioEl.currentTime = Math.min(Math.max(0, audioEl.duration - 0.05), Math.max(0, (clamped / 100) * audioEl.duration));
+            syncAudioTimelineUI();
+            if (shouldResume) {
+              const p = audioEl.play();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+              syncAudioPlayPauseIcon(true);
+            }
+          }
+        };
+        if (isFinite(audioEl.duration) && audioEl.duration > 0) applySeek();
+        else audioEl.addEventListener('loadedmetadata', applySeek, { once: true });
+      }
       return;
     }
     if (!state.audioUsingFile && state.audioQueue && state.audioQueue.length) {
@@ -9564,6 +9848,7 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
 
   function stopAudio() {
     state.audioQueueActive = false;
+    state.audioPlaylistDurations = [];
     state.audioPaused = false;
     state.audioUsingFile = false;
     state.audioPlaylist = [];
@@ -11898,18 +12183,53 @@ ${essay}`;
         if (curEl) curEl.textContent = formatTime(Math.floor(cur));
         if (durEl) durEl.textContent = formatTime(Math.floor(dur));
         if (seekBar && dur > 0) seekBar.value = String((cur / dur) * 100);
-        // Sync active line highlight proportionally
+        // Sync active line & word highlight (exact timestamps when available, proportional fallback otherwise)
         const lines = lpGetCurrentPartLines();
         if (dur > 0 && lines.length) {
-          const ratio = cur / dur;
-          const totalChars = lines.reduce((a, l) => a + l.text.length, 0) || 1;
-          let acc = 0;
-          let targetIdx = 0;
-          for (let i = 0; i < lines.length; i++) {
-            acc += lines[i].text.length;
-            if (acc / totalChars >= ratio) { targetIdx = i; break; }
+          const hasTimestamps = lines.some(l => typeof l.startSec === 'number');
+          let targetIdx = -1;
+          let lineStart = 0;
+          let lineEnd = dur;
+          if (hasTimestamps) {
+            for (let i = 0; i < lines.length; i++) {
+              const s = typeof lines[i].startSec === 'number' ? lines[i].startSec : 0;
+              const e = typeof lines[i].endSec === 'number'
+                ? lines[i].endSec
+                : (i + 1 < lines.length && typeof lines[i + 1].startSec === 'number' ? lines[i + 1].startSec : dur);
+              if (cur >= s && cur <= e) {
+                targetIdx = i;
+                lineStart = s;
+                lineEnd = Math.max(s + 0.2, e);
+                break;
+              }
+            }
+          } else {
+            const ratio = cur / dur;
+            const totalChars = lines.reduce((a, l) => a + l.text.length, 0) || 1;
+            let acc = 0;
+            for (let i = 0; i < lines.length; i++) {
+              const prevAcc = acc;
+              acc += lines[i].text.length;
+              if (acc / totalChars >= ratio) {
+                targetIdx = i;
+                lineStart = (prevAcc / totalChars) * dur;
+                lineEnd = (acc / totalChars) * dur;
+                break;
+              }
+            }
           }
-          if (targetIdx !== lpState.activeLineIdx) lpHighlightLine(targetIdx);
+          if (targetIdx >= 0 && lines[targetIdx]) {
+            const rawText = lines[targetIdx].text || '';
+            const span = Math.max(0.2, lineEnd - lineStart);
+            const prog = Math.min(0.999, Math.max(0, (cur - lineStart) / span));
+            const approxChar = Math.floor(prog * rawText.length);
+            // Snap to the full word containing approxChar
+            let wStart = approxChar;
+            while (wStart > 0 && !/\s/.test(rawText[wStart - 1])) wStart--;
+            let wEnd = approxChar;
+            while (wEnd < rawText.length && !/\s/.test(rawText[wEnd])) wEnd++;
+            lpHighlightLine(targetIdx, wStart, Math.max(1, wEnd - wStart));
+          }
         }
       });
       lpAudioEl.addEventListener('ended', () => lpSetPlayIcon(false));
@@ -12661,7 +12981,7 @@ ${essay}`;
         const checkedBoxes = [...rightPane.querySelectorAll(`[data-multi-group="${multi.dataset.multiGroup}"]:checked`)];
         if (checkedBoxes.length > maxSel) {
           multi.checked = false;
-          showToast(`Chỉ được chọn tối đa ${maxSel} đáp án.`, 'info');
+          /* silently ignore extra selection beyond limit */
           return;
         }
         qIds.forEach((id, idx) => {
