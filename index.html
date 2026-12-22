@@ -264,6 +264,40 @@
       border-right: 2px solid #111827;
       white-space: nowrap;
     }
+    .matrix-table.map-compact th,
+    .matrix-table.map-compact td {
+      padding: 8px 4px;
+    }
+    .matrix-table.map-compact thead th {
+      min-width: 28px;
+      font-size: 12px;
+    }
+    .matrix-table.map-compact th:first-child,
+    .matrix-table.map-compact td:first-child {
+      white-space: normal;
+      min-width: 135px;
+      max-width: 210px;
+      padding-left: 10px;
+      padding-right: 10px;
+      line-height: 1.35;
+    }
+    .rev-line-active {
+      background-color: rgba(219, 234, 254, 0.7);
+      border-radius: 6px;
+    }
+    .rev-word-active {
+      background-color: #fde68a;
+      color: #0f172a;
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+    body.contrast-dark .rev-line-active {
+      background-color: rgba(30, 58, 138, 0.45);
+    }
+    body.contrast-dark .rev-word-active {
+      background-color: #f59e0b;
+      color: #0f172a;
+    }
     body.contrast-dark .matrix-table th,
     body.contrast-dark .matrix-table td {
       border-color: #374151;
@@ -1501,11 +1535,7 @@ What are the drawbacks of mass tourism?"></textarea>
           <div>
             <label for="gemini-model-select" class="block text-xs font-semibold text-slate-700 mb-1">Model chấm Writing &amp; giải thích (mặc định ưu tiên model mới nhất)</label>
             <select id="gemini-model-select" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white">
-              <option value="auto">Tự động chọn model mới nhất (Gemini 4 Carbon -&gt; 4 Neon -&gt; 3.8 Flash -&gt; tự dò tài khoản)</option>
-              <option value="gemini-4-carbon">Gemini 4 Carbon (Mới nhất, lập luận sâu nhất)</option>
-              <option value="gemini-4-neon">Gemini 4 Neon (Mới nhất, cân bằng tốc độ)</option>
-              <option value="gemini-3.8-flash">Gemini 3.8 Flash (Hỗ trợ Free tier, suy luận mạnh)</option>
-              <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
+              <option value="auto">Tự động dò và dùng phiên bản mới nhất trên API Key (Khuyên dùng)</option>
             </select>
           </div>
           <div>
@@ -4625,7 +4655,10 @@ You should say:
     wrap.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span class="font-bold text-purple-900">Chép chính tả câu sai (Dictation Mini-drill)</span>
-        <button type="button" data-dict-play="${qId}" class="px-2.5 py-1 rounded bg-purple-700 hover:bg-purple-800 text-white font-semibold">Nghe câu dẫn chứng</button>
+        <div class="flex items-center gap-1.5">
+          <button type="button" data-dict-play="${qId}" class="px-2.5 py-1 rounded bg-purple-700 hover:bg-purple-800 text-white font-semibold">Nghe câu dẫn chứng</button>
+          <button type="button" data-dict-pause="${qId}" class="px-2.5 py-1 rounded border border-purple-300 bg-white hover:bg-purple-100 text-purple-900 font-semibold">Tạm dừng</button>
+        </div>
       </div>
       <div class="flex items-center gap-2">
         <input type="text" id="dict-inp-${qId}" class="flex-1 rounded border border-purple-300 bg-white px-2.5 py-1.5 text-xs" placeholder="Nghe và gõ lại câu hoặc cụm đáp án..." />
@@ -4633,12 +4666,23 @@ You should say:
       </div>
       <div id="dict-res-${qId}" class="text-[11px] leading-relaxed"></div>
     `;
-    box.appendChild(wrap);
+    if (box.parentElement) box.parentElement.appendChild(wrap);
+    else box.appendChild(wrap);
+
+    let dictMode = null; // 'audio' | 'tts'
+    let dictPaused = false;
+    const pauseBtn = wrap.querySelector(`[data-dict-pause="${qId}"]`);
+    const updatePauseBtn = () => {
+      if (pauseBtn) pauseBtn.textContent = dictPaused ? 'Phát tiếp' : 'Tạm dừng';
+    };
 
     wrap.querySelector(`[data-dict-play="${qId}"]`).addEventListener('click', () => {
       const audioEl = document.getElementById('custom-audio-el');
       const hasStart = typeof q.startSec === 'number' || typeof q.audioTimestamp === 'number';
+      dictPaused = false;
+      updatePauseBtn();
       if (state.audioUsingFile && audioEl && audioEl.getAttribute('src') && hasStart) {
+        dictMode = 'audio';
         const clipStart = typeof q.startSec === 'number' ? Math.max(0, q.startSec) : Math.max(0, q.audioTimestamp - 2);
         const clipEnd = typeof q.endSec === 'number' ? q.endSec : (clipStart + 7.5);
         if (state.dictationStopHandler) {
@@ -4663,13 +4707,44 @@ You should say:
         return;
       }
       if ('speechSynthesis' in window) {
+        dictMode = 'tts';
         try { window.speechSynthesis.cancel(); } catch (e) {}
         const u = new SpeechSynthesisUtterance(target);
         u.lang = 'en-GB';
         u.volume = state.audioVolume ?? 1;
         // Natural IELTS audio pace (slightly slower than default browser TTS)
         u.rate = 0.88;
+        u.onend = () => { dictPaused = false; updatePauseBtn(); };
         setTimeout(() => { try { window.speechSynthesis.speak(u); } catch (e) {} }, 50);
+      }
+    });
+
+    pauseBtn?.addEventListener('click', () => {
+      const audioEl = document.getElementById('custom-audio-el');
+      if (dictMode === 'audio' && audioEl && audioEl.getAttribute('src')) {
+        if (!audioEl.paused) {
+          audioEl.pause();
+          state.audioPaused = true;
+          syncAudioPlayPauseIcon(false);
+          dictPaused = true;
+        } else {
+          state.audioPaused = false;
+          audioEl.play().catch(() => {});
+          syncAudioPlayPauseIcon(true);
+          dictPaused = false;
+        }
+        updatePauseBtn();
+        return;
+      }
+      if ('speechSynthesis' in window) {
+        if (window.speechSynthesis.paused || dictPaused) {
+          try { window.speechSynthesis.resume(); } catch (e) {}
+          dictPaused = false;
+        } else if (window.speechSynthesis.speaking) {
+          try { window.speechSynthesis.pause(); } catch (e) {}
+          dictPaused = true;
+        }
+        updatePauseBtn();
       }
     });
 
@@ -4833,7 +4908,7 @@ You should say:
     if (Array.isArray(raw) && raw.length) {
       return raw.map((item, idx) => {
         if (typeof item === 'string') return { label: '', text: item.trim(), idx };
-        return { label: item.label || item.speaker || '', text: String(item.text || item.content || '').trim(), time: item.time, idx };
+        return { label: item.label || item.speaker || '', text: String(item.text || item.content || '').trim(), time: item.time, startSec: typeof item.startSec === 'number' ? item.startSec : (typeof item.start === 'number' ? item.start : undefined), endSec: typeof item.endSec === 'number' ? item.endSec : (typeof item.end === 'number' ? item.end : undefined), idx };
       }).filter(x => x.text);
     }
     if (typeof part.script === 'string' && part.script.trim()) {
@@ -5020,31 +5095,74 @@ You should say:
     }
 
     if (lpState.mode === 'readalong') {
+      const partCount = (test.parts || []).length;
+      const syncedNow = lines.some(l => typeof l.startSec === 'number');
       toolbar.innerHTML = `
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-slate-600">Bấm vào dòng bất kỳ để nghe từ đó.</span>
+          ${syncedNow ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Đã có mốc thời gian chuẩn</span>' : ''}
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <label class="px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-semibold cursor-pointer transition" title="Nạp file phụ đề .srt hoặc .vtt để đồng bộ chữ chuẩn từng giây">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" id="lp-btn-ai-sync-part" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-blue-700 text-white text-xs font-semibold transition" title="Dùng Gemini AI nghe audio thật và tự động gắn mốc giây chuẩn cho Part này">
+            AI đồng bộ chữ (Part này)
+          </button>
+          ${partCount > 1 ? `
+            <button type="button" id="lp-btn-ai-sync-all" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold transition" title="Tự động chạy AI đồng bộ lần lượt cho tất cả ${partCount} Part của đề này">
+              AI đồng bộ cả ${partCount} Part
+            </button>
+          ` : ''}
+          <label class="px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-semibold cursor-pointer transition" title="Chọn 1 file .srt/.vtt cho Part này hoặc chọn cùng lúc nhiều file cho cả 4 Part">
             + Nạp .SRT/.VTT
-            <input type="file" id="lp-srt-file-input" accept=".srt,.vtt,text/vtt" class="hidden" />
+            <input type="file" id="lp-srt-file-input" accept=".srt,.vtt,text/vtt" multiple class="hidden" />
           </label>
           <button type="button" id="lp-btn-toggle-hide" class="px-3 py-1 rounded-lg border text-xs font-semibold transition ${lpState.hideText ? 'bg-amber-500 border-amber-500 text-white' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'}">
             ${lpState.hideText ? 'Đang ẩn chữ (Nghe chay) - Bấm để hiện' : 'Ẩn transcript (Nghe chay)'}
           </button>
         </div>
       `;
+      document.getElementById('lp-btn-ai-sync-part')?.addEventListener('click', () => runAiSyncListeningParts([lpState.partIdx]));
+      document.getElementById('lp-btn-ai-sync-all')?.addEventListener('click', () => {
+        const idxs = (state.activeTest?.parts || []).map((_, i) => i);
+        runAiSyncListeningParts(idxs);
+      });
       document.getElementById('lp-srt-file-input')?.addEventListener('change', async e => {
-        const f = e.target.files?.[0];
-        if (!f || !state.activeTest) return;
-        const txt = await f.text();
-        const parsed = parseSrtVttToLines(txt);
-        if (!parsed.length) { showToast('Không đọc được dòng phụ đề hợp lệ từ file .SRT/.VTT.', 'error'); return; }
-        const curPart = state.activeTest.parts[lpState.partIdx];
-        if (curPart) {
-          curPart.transcript = parsed;
+        const files = Array.from(e.target.files || []);
+        if (!files.length || !state.activeTest) return;
+        if (files.length === 1) {
+          const txt = await files[0].text();
+          const parsed = parseSrtVttToLines(txt);
+          if (!parsed.length) { showToast('Không đọc được dòng phụ đề hợp lệ từ file .SRT/.VTT.', 'error'); return; }
+          const curPart = state.activeTest.parts[lpState.partIdx];
+          if (curPart) {
+            curPart.transcript = parsed;
+            persistActiveTestTranscriptSync();
+            renderListeningPracticeContent();
+            showToast(`Đã đồng bộ và lưu ${parsed.length} dòng phụ đề chuẩn cho ${curPart.label || 'Part'}.`, 'success');
+          }
+          return;
+        }
+        // Multi-file batch SRT/VTT import: map by Part number in filename or alphabetical order
+        const sorted = files.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+        let appliedCount = 0;
+        for (let idx = 0; idx < sorted.length; idx++) {
+          const f = sorted[idx];
+          const txt = await f.text();
+          const parsed = parseSrtVttToLines(txt);
+          if (!parsed.length) continue;
+          const m = f.name.match(/(?:part|section|p|s)\s*([1-4])/i);
+          const targetIdx = m ? (parseInt(m[1], 10) - 1) : idx;
+          const targetPart = state.activeTest.parts[targetIdx];
+          if (targetPart) {
+            targetPart.transcript = parsed;
+            appliedCount++;
+          }
+        }
+        if (appliedCount > 0) {
+          persistActiveTestTranscriptSync();
           renderListeningPracticeContent();
-          showToast(`Đã đồng bộ ${parsed.length} dòng phụ đề có mốc thời gian chuẩn cho ${curPart.label || 'Part'}.`, 'success');
+          showToast(`Đã đồng bộ hàng loạt và lưu phụ đề cho ${appliedCount} Part.`, 'success');
+        } else {
+          showToast('Không đọc được dòng phụ đề hợp lệ từ các file đã chọn.', 'error');
         }
       });
       document.getElementById('lp-btn-toggle-hide')?.addEventListener('click', () => {
@@ -5257,6 +5375,143 @@ You should say:
       if (text) out.push({ label: '', text, startSec, endSec });
     });
     return out;
+  }
+
+  function persistActiveTestTranscriptSync() {
+    const t = state.activeTest;
+    if (!t || !t.id) return;
+    const customTests = safeGet(STORAGE_KEYS.TESTS, []);
+    const idx = customTests.findIndex(item => item.id === t.id);
+    if (idx >= 0) {
+      customTests[idx] = t;
+      safeSet(STORAGE_KEYS.TESTS, customTests);
+    }
+  }
+
+  function blobToBase64Data(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = String(reader.result || '');
+        const comma = res.indexOf(',');
+        resolve(comma >= 0 ? res.slice(comma + 1) : res);
+      };
+      reader.onerror = () => reject(new Error('Không đọc được dữ liệu file audio.'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function syncSinglePartWithGeminiAI(partIdx) {
+    const test = state.activeTest;
+    const part = test?.parts?.[partIdx];
+    if (!part) throw new Error('Không tìm thấy Part cần đồng bộ.');
+    const rawLines = Array.isArray(part.transcript) && part.transcript.length
+      ? part.transcript
+      : (Array.isArray(part.paragraphs) ? part.paragraphs : []);
+    if (!rawLines.length) throw new Error(`${part.label || 'Part ' + (partIdx + 1)} chưa có transcript.`);
+
+    const perPartAudio = part.audioUrl || (Array.isArray(test.partAudioUrls) ? test.partAudioUrls[partIdx] : null) || null;
+    const chosenAudio = perPartAudio || test.audioUrl || null;
+    if (!chosenAudio) throw new Error(`${part.label || 'Part ' + (partIdx + 1)} chưa có file audio thật (đang dùng TTS).`);
+
+    const playableUrl = await resolvePlayableAudioUrl(chosenAudio);
+    if (!playableUrl) throw new Error('Không tải được file audio của Part này.');
+
+    const resp = await fetch(playableUrl);
+    const blob = await resp.blob();
+    if (blob.size > 19 * 1024 * 1024) {
+      throw new Error('File audio lớn hơn 19MB. Hãy tách audio lẻ từng Part (~3-6MB/Part) để AI đồng bộ chính xác.');
+    }
+    const base64 = await blobToBase64Data(blob);
+    const mimeType = (blob.type && blob.type.startsWith('audio/')) ? blob.type : 'audio/mpeg';
+
+    const numberedScript = rawLines.map((l, i) => {
+      const spk = l.label || l.speaker ? `${l.label || l.speaker}: ` : '';
+      const txt = typeof l === 'string' ? l : (l.text || l.content || '');
+      return `[${i}] ${spk}${txt}`;
+    }).join('\n');
+
+    const promptText = `You are an exact IELTS Listening audio-to-transcript aligner.
+Listen carefully to the attached audio recording and align each numbered transcript line below to its EXACT spoken start time and end time in seconds.
+IMPORTANT RULES:
+1. IGNORE narrator intro/outro instructions (e.g. "You will hear...", "First you have some time to look at questions...", "You now have half a minute to check your answers") and silent pauses between question sets.
+2. Return ONLY valid JSON with this exact schema:
+{"lines":[{"idx":0,"startSec":34.2,"endSec":39.8}]}
+3. Include EVERY index from 0 to ${rawLines.length - 1} in ascending order. Ensure startSec < endSec and times are strictly monotonic with the audio.
+
+TRANSCRIPT LINES:
+${numberedScript}`;
+
+    const aiRes = await callGeminiApi(
+      [
+        { inlineData: { mimeType, data: base64 } },
+        { text: promptText }
+      ],
+      { temperature: 0.1, responseMimeType: 'application/json', maxOutputTokens: 4096 },
+      { useThinking: false }
+    );
+    const parsed = extractJsonBlock(aiRes.text);
+    const arr = Array.isArray(parsed?.lines) ? parsed.lines : (Array.isArray(parsed) ? parsed : []);
+    if (!arr.length) throw new Error('AI không trả về danh sách mốc thời gian hợp lệ.');
+
+    const normalizedTranscript = rawLines.map(item =>
+      typeof item === 'string'
+        ? { label: '', text: item.trim() }
+        : Object.assign({}, item)
+    );
+    let updated = 0;
+    arr.forEach(entry => {
+      const i = parseInt(entry.idx, 10);
+      const s = Number(entry.startSec);
+      const e = Number(entry.endSec);
+      if (!Number.isNaN(i) && normalizedTranscript[i] && Number.isFinite(s) && Number.isFinite(e) && e > s) {
+        normalizedTranscript[i].startSec = Math.round(s * 10) / 10;
+        normalizedTranscript[i].endSec = Math.round(e * 10) / 10;
+        updated++;
+      }
+    });
+    if (!updated) throw new Error('Không ghép được mốc thời gian nào cho transcript.');
+    part.transcript = normalizedTranscript;
+    if (typeof normalizedTranscript[0]?.startSec === 'number') {
+      part.partStartSec = normalizedTranscript[0].startSec;
+    }
+    return updated;
+  }
+
+  async function runAiSyncListeningParts(partIndices) {
+    if (!(state.settings.geminiKey || '').trim()) {
+      showToast('Chưa có Gemini API Key. Hãy vào mục Cài đặt trên thanh menu để dán khóa API miễn phí.', 'error');
+      return;
+    }
+    const btnPart = document.getElementById('lp-btn-ai-sync-part');
+    const btnAll = document.getElementById('lp-btn-ai-sync-all');
+    if (btnPart) btnPart.disabled = true;
+    if (btnAll) btnAll.disabled = true;
+    let okParts = 0;
+    let lastErr = '';
+    try {
+      for (let k = 0; k < partIndices.length; k++) {
+        const pIdx = partIndices[k];
+        const label = state.activeTest?.parts?.[pIdx]?.label || `Part ${pIdx + 1}`;
+        if (btnPart) btnPart.textContent = `Đang đồng bộ ${label} (${k + 1}/${partIndices.length})...`;
+        try {
+          await syncSinglePartWithGeminiAI(pIdx);
+          okParts++;
+          persistActiveTestTranscriptSync();
+        } catch (err) {
+          lastErr = `${label}: ${err.message}`;
+        }
+      }
+      renderListeningPracticeContent();
+      if (okParts > 0) {
+        showToast(`Đã AI đồng bộ và lưu mốc thời gian chuẩn cho ${okParts}/${partIndices.length} Part!`, 'success');
+      } else {
+        showToast(lastErr || 'Không thể đồng bộ audio bằng AI.', 'error');
+      }
+    } finally {
+      if (btnPart) { btnPart.disabled = false; btnPart.textContent = 'AI đồng bộ chữ (Part này)'; }
+      if (btnAll) btnAll.disabled = false;
+    }
   }
 
   function lpLoadAudioForCurrentPart() {
@@ -6992,15 +7247,21 @@ You should say:
     const lines = part.transcript || part.paragraphs || [];
     const isPlaying = !state.audioPaused && ((state.audioUsingFile && !document.getElementById('custom-audio-el')?.paused) || (!state.audioUsingFile && state.audioQueueActive));
     const curSpeed = String(state.audioPlaybackRate || 1);
+    const renderWordSpans = text => String(text || '').split(/(\s+)/).map((tok, idx) =>
+      /^\s+$/.test(tok) ? tok : `<span class="rev-w" data-widx="${idx}">${escapeHtml(tok)}</span>`
+    ).join('');
     leftPane.innerHTML = `
       <div class="flex flex-col h-full -mx-5 sm:-mx-7 -my-4">
         <div class="flex-1 overflow-y-auto custom-scroll px-5 sm:px-7 py-5 space-y-4">
-          <div class="flex items-center justify-between gap-2 pb-2 border-b exam-theme-border">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b exam-theme-border">
             <h2 class="text-base sm:text-lg font-bold tracking-tight">Section Listening ${escapeHtml(part.label || '')}</h2>
+            ${lines.length ? `
+              <button type="button" id="btn-rev-word-focus" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${state.reviewWordFocus ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}" title="Bật/tắt chạy chữ theo từ khi nghe lại">Focus theo từ: ${state.reviewWordFocus ? 'Bật' : 'Tắt'}</button>
+            ` : ''}
           </div>
-          <div id="listening-review-transcript" class="space-y-3 text-sm leading-[1.75]">
+          <div id="listening-review-transcript" class="space-y-2.5 text-sm leading-[1.75]">
             ${lines.length
-              ? lines.map((l, i) => `<p data-para-idx="${i}" class="leading-relaxed">${l.label ? `<strong class="text-slate-900 mr-1">${escapeHtml(l.label)}:</strong>` : ''}${escapeHtml(l.text)}</p>`).join('')
+              ? lines.map((l, i) => `<p data-para-idx="${i}" class="leading-relaxed cursor-pointer hover:bg-slate-100/70 rounded px-1.5 py-0.5 transition" title="Bấm 1 lần để nhảy audio tới dòng này; nhấp đúp 1 từ để tra từ điển">${l.label ? `<strong class="text-slate-900 mr-1">${escapeHtml(l.label)}:</strong>` : ''}${renderWordSpans(l.text)}</p>`).join('')
               : '<p class="text-slate-500 text-xs italic">Đề này không có transcript đính kèm.</p>'}
           </div>
         </div>
@@ -7043,6 +7304,39 @@ You should say:
     document.getElementById('btn-rev-rewind-5')?.addEventListener('click', () => seekListeningDelta(-5));
     document.getElementById('btn-rev-forward-5')?.addEventListener('click', () => seekListeningDelta(5));
     document.getElementById('btn-rev-play-pause')?.addEventListener('click', () => toggleListeningAudioPlayPause());
+    document.getElementById('btn-rev-word-focus')?.addEventListener('click', () => {
+      state.reviewWordFocus = !state.reviewWordFocus;
+      const btn = document.getElementById('btn-rev-word-focus');
+      if (btn) {
+        btn.textContent = `Focus theo từ: ${state.reviewWordFocus ? 'Bật' : 'Tắt'}`;
+        btn.className = `px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${state.reviewWordFocus ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}`;
+      }
+      syncReviewTranscriptWordFocus();
+    });
+    const revTranscriptEl = document.getElementById('listening-review-transcript');
+    if (revTranscriptEl) {
+      revTranscriptEl.addEventListener('click', e => {
+        if (e.detail >= 2) return;
+        const sel = window.getSelection()?.toString().trim();
+        if (sel) return;
+        const p = e.target.closest('p[data-para-idx]');
+        if (!p) return;
+        const idx = parseInt(p.dataset.paraIdx, 10);
+        if (Number.isNaN(idx)) return;
+        if (state.revTranscriptClickTimer) clearTimeout(state.revTranscriptClickTimer);
+        state.revTranscriptClickTimer = setTimeout(() => {
+          state.revTranscriptClickTimer = null;
+          if (window.getSelection()?.toString().trim()) return;
+          seekListeningToReviewLine(idx);
+        }, 240);
+      });
+      revTranscriptEl.addEventListener('dblclick', () => {
+        if (state.revTranscriptClickTimer) {
+          clearTimeout(state.revTranscriptClickTimer);
+          state.revTranscriptClickTimer = null;
+        }
+      });
+    }
     document.getElementById('rev-audio-speed')?.addEventListener('change', e => setListeningSpeed(e.target.value));
     syncAudioTimelineUI();
   }
@@ -7553,7 +7847,7 @@ You should say:
         const qMap = {};
         (block.questions || []).forEach(q => { qMap[q.id] = q; });
         return `
-          <section class="mb-10 max-w-3xl">
+          <section class="mb-10 max-w-5xl">
             ${headerHtml}
             ${block.notesTitle ? `<h3 class="font-bold text-base text-center my-4">${escapeHtml(block.notesTitle)}</h3>` : ''}
             <div class="space-y-5">
@@ -7597,7 +7891,7 @@ You should say:
       // 3. SINGLE-CHOICE MCQ LIST (Part 2 - image_b2c64e.jpg)
       if (block.kind === 'mcq_list') {
         return `
-          <section class="mb-10 max-w-3xl space-y-4">
+          <section class="mb-10 max-w-5xl space-y-4">
             ${headerHtml}
             ${(block.questions || []).map(q => {
               const userVal = (state.answers[q.id] || '').toUpperCase();
@@ -7634,13 +7928,26 @@ You should say:
       // 4. MAP LABELLING + RADIO MATRIX A-I (Part 2 - image_b2c64e.jpg)
       if (block.kind === 'map_matrix') {
         const cols = block.columns || ['A','B','C','D','E','F','G','H','I'];
+        const rawMapSvg = block.mapSvg || block.diagramSvg || '';
+        const rawMapImg = block.mapImg || block.imageUrl || block.mapUrl || block.diagramImg || block.image || '';
+        const hasMapVisual = Boolean(rawMapSvg || rawMapImg);
+        const mapVisualHtml = rawMapSvg
+          ? `<div class="w-full [&>svg]:w-full [&>svg]:h-auto [&>svg]:max-h-[540px] rounded-lg border border-slate-200 bg-white p-2">${rawMapSvg}</div>`
+          : (rawMapImg
+              ? `<div class="w-full rounded-lg border border-slate-200 bg-white p-2"><img src="${escapeHtml(rawMapImg)}" alt="Map diagram" class="w-full h-auto max-h-[540px] object-contain mx-auto" /></div>`
+              : `<div class="mb-3 px-3 py-2 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 text-xs">Đề này chưa có hình bản đồ đính kèm trong file JSON (thiếu trường mapSvg / mapImg).</div>`);
         return `
-          <section class="mb-10">
+          <section class="mb-10 max-w-6xl">
             ${headerHtml}
-            <div class="flex flex-col lg:flex-row items-start gap-6 mt-3">
-              <div class="shrink-0">${block.mapSvg || ''}</div>
-              <div class="flex-1 overflow-x-auto w-full">
-                <table class="matrix-table text-sm">
+            ${hasMapVisual ? `
+            <div class="flex flex-col lg:flex-row items-start gap-5 mt-3">
+              <div class="w-full lg:w-[46%] lg:max-w-[540px] shrink-0">${mapVisualHtml}</div>
+              <div class="w-full lg:w-[54%] min-w-0 overflow-x-auto">
+                <table class="matrix-table map-compact text-sm">` : `
+            <div class="mt-3 max-w-4xl">
+              ${mapVisualHtml}
+              <div class="overflow-x-auto w-full">
+                <table class="matrix-table map-compact text-sm">`}
                   <thead>
                     <tr>
                       <th></th>
@@ -7683,7 +7990,7 @@ You should say:
         const qIds = block.qIds || [];
         const selected = qIds.map(id => state.answers[id]).filter(Boolean);
         return `
-          <section id="q-card-${qIds[0]}" class="mb-9 max-w-3xl">
+          <section id="q-card-${qIds[0]}" class="mb-9 max-w-5xl">
             <div class="inspera-q-card space-y-2.5">
               <div class="text-xs exam-theme-muted">${escapeHtml(block.instruction)}</div>
               <div class="flex items-start justify-between gap-2.5">
@@ -7724,11 +8031,11 @@ You should say:
         (block.bank || []).forEach(item => { bankMap[item.key] = item.label; });
 
         return `
-          <section class="mb-10 max-w-3xl">
+          <section class="mb-10 max-w-5xl">
             ${headerHtml}
-            <div class="flex flex-col sm:flex-row items-start gap-8 mt-4">
+            <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1.25fr)_minmax(270px,0.9fr)] items-start gap-6 lg:gap-10 mt-4">
               <!-- Left Column: Items with Dashed Drop Slots -->
-              <div class="space-y-3 flex-1">
+              <div class="space-y-2.5 min-w-0">
                 <div class="font-semibold text-sm mb-2">${escapeHtml(block.leftHeading || '')}</div>
                 ${(block.questions || []).map(q => {
                   const assignedKey = state.answers[q.id] || '';
@@ -7737,28 +8044,30 @@ You should say:
                     ? (checkAnswer(assignedKey, q.answer) ? 'border-emerald-600 bg-emerald-50' : 'border-red-500 bg-red-50')
                     : '';
                   return `
-                    <div id="q-card-${q.id}" data-q-card="${q.id}" class="flex items-center justify-between gap-3 text-sm">
-                      <span class="min-w-[160px] flex-1">${q.id}. ${escapeHtml(q.prompt)}</span>
-                      <div data-drop-q="${q.id}" class="drop-slot ${assignedKey ? 'filled' : ''} ${revCls}">
-                        ${assignedKey
-                          ? `<span class="truncate">${escapeHtml(assignedLabel)}</span>${!state.reviewMode ? `<button type="button" data-clear-slot="${q.id}" class="text-slate-400 hover:text-red-600 font-bold ml-1">&times;</button>` : ''}`
-                          : `<span>${q.id}</span>`}
+                    <div id="q-card-${q.id}" data-q-card="${q.id}" class="flex items-center justify-between gap-4 py-1.5 border-b border-slate-100 last:border-b-0 text-sm">
+                      <span class="min-w-0 flex-1 leading-snug"><strong class="mr-1">${q.id}.</strong>${escapeHtml(q.prompt)}</span>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <div data-drop-q="${q.id}" class="drop-slot min-w-[165px] max-w-[235px] ${assignedKey ? 'filled' : ''} ${revCls}">
+                          ${assignedKey
+                            ? `<span class="truncate">${escapeHtml(assignedLabel)}</span>${!state.reviewMode ? `<button type="button" data-clear-slot="${q.id}" class="text-slate-400 hover:text-red-600 font-bold ml-1">&times;</button>` : ''}`
+                            : `<span>${q.id}</span>`}
+                        </div>
+                        ${!state.reviewMode ? renderInlineBookmark(q.id, true) : ''}
                       </div>
-                      ${!state.reviewMode ? renderInlineBookmark(q.id, true) : ''}
                     </div>
                   `;
                 }).join('')}
               </div>
 
               <!-- Right Column: Topics Bank -->
-              <div class="w-full sm:w-56 shrink-0">
+              <div class="w-full min-w-0">
                 <div class="font-semibold text-sm mb-2">${escapeHtml(block.rightHeading || 'Options')}</div>
-                <div class="bg-slate-100 border border-slate-200 p-3 space-y-2 rounded-xs">
+                <div class="bg-slate-100 border border-slate-200 p-3 space-y-2 rounded-md">
                   ${(block.bank || []).map(item => {
                     const isUsed = usedKeys.has(item.key);
                     const isSel = state.selectedDragKey === item.key;
                     return `
-                      <button type="button" draggable="${!state.reviewMode}" data-drag-key="${item.key}" class="drag-chip ${isUsed ? 'used-chip' : ''} ${isSel ? 'selected-chip' : ''}">
+                      <button type="button" draggable="${!state.reviewMode}" data-drag-key="${item.key}" class="drag-chip w-full text-left leading-snug ${isUsed ? 'used-chip' : ''} ${isSel ? 'selected-chip' : ''}">
                         ${escapeHtml(item.label)}
                       </button>
                     `;
@@ -7776,7 +8085,7 @@ You should say:
       if (block.kind === 'tfng_list') {
         const opts = block.mode === 'ynng' ? ['YES', 'NO', 'NOT GIVEN'] : ['TRUE', 'FALSE', 'NOT GIVEN'];
         return `
-          <section class="mb-10 max-w-3xl space-y-4">
+          <section class="mb-10 max-w-5xl space-y-4">
             ${headerHtml}
             ${(block.questions || []).map(q => {
               const userVal = (state.answers[q.id] || '').toUpperCase();
@@ -7852,7 +8161,7 @@ You should say:
         const qMap = {};
         (block.questions || []).forEach(q => { qMap[q.id] = q; });
         return `
-          <section class="mb-10 max-w-3xl space-y-3">
+          <section class="mb-10 max-w-5xl space-y-3">
             ${headerHtml}
             ${block.summaryTitle ? `<h3 class="font-semibold text-base pt-1">${escapeHtml(block.summaryTitle)}</h3>` : ''}
             <div class="flex items-start justify-between gap-4">
@@ -7874,7 +8183,7 @@ You should say:
         const bankMap = {};
         (block.bank || []).forEach(item => { bankMap[item.key] = item.label; });
         return `
-          <section class="mb-10 max-w-3xl space-y-4">
+          <section class="mb-10 max-w-5xl space-y-4">
             ${headerHtml}
             <div class="space-y-3">
               ${(block.questions || []).map(q => {
@@ -7948,7 +8257,7 @@ You should say:
         const bankMap = {};
         (block.bank || []).forEach(item => { bankMap[item.key] = item.label; });
         return `
-          <section class="mb-10 max-w-3xl space-y-5">
+          <section class="mb-10 max-w-5xl space-y-5">
             ${headerHtml}
             <div class="space-y-2.5">
               ${(block.questions || []).map(q => {
@@ -8017,7 +8326,7 @@ You should say:
         });
 
         return `
-          <section class="mb-10 max-w-3xl space-y-4">
+          <section class="mb-10 max-w-5xl space-y-4">
             ${headerHtml}
             ${block.summaryTitle ? `<h3 class="font-bold text-sm pt-1">${escapeHtml(block.summaryTitle)}</h3>` : ''}
             <div class="flex items-start justify-between gap-4">
@@ -8141,6 +8450,10 @@ You should say:
   document.getElementById('right-pane')?.addEventListener('click', () => requestAnimationFrame(updateFloatingFocusFlag));
   window.addEventListener('resize', () => requestAnimationFrame(updateFloatingFocusFlag), { passive: true });
 
+  function formatExplanationText(raw) {
+    return String(raw || '').replace(/\{\{\s*(\d+)\s*\}\}/g, '____ ($1)');
+  }
+
   function renderBlockExplanations(questions) {
     if (!questions || !questions.length) return '';
     return `
@@ -8151,7 +8464,7 @@ You should say:
           const userAns = q.userOverride !== undefined ? q.userOverride : (state.answers[q.id] || '');
           const ok = q.isMultiOk !== undefined ? q.isMultiOk : checkAnswer(userAns, q.answer);
           return `
-            <div class="p-2.5 rounded border ${ok ? 'bg-emerald-50/70 border-emerald-200' : 'bg-red-50/70 border-red-200'} space-y-1">
+            <div class="p-2.5 rounded border ${ok ? 'bg-emerald-50/70 border-emerald-200' : 'bg-red-50/70 border-red-200'} space-y-1.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <strong>Câu ${q.id}:</strong>
@@ -8167,7 +8480,7 @@ You should say:
                   </div>
                 ` : ''}
               </div>
-              <div id="exp-text-${q.id}" class="text-slate-700 leading-relaxed">${escapeHtml(q.explanation || 'Bấm "Giải thích sâu" để phân tích.')}</div>
+              <div id="exp-text-${q.id}" data-exp-open="0" class="hidden text-slate-700 leading-relaxed pt-1.5 border-t border-slate-200/70"></div>
             </div>
           `;
         }).join('')}
@@ -8237,7 +8550,7 @@ You should say:
                 <button type="button" data-ai-explain="${q.id}" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-blue-700 text-white font-semibold">Giải thích sâu</button>
               </div>
             </div>
-            <div id="exp-text-${q.id}">${escapeHtml(q.explanation || 'Bấm "Giải thích sâu" để phân tích.')}</div>
+            <div id="exp-text-${q.id}" data-exp-open="0" class="hidden text-slate-700 leading-relaxed pt-1.5 border-t border-slate-200/70"></div>
           </div>
         ` : ''}
       </div>
@@ -8371,6 +8684,7 @@ You should say:
     if (!container) return;
 
     container.querySelectorAll('.hl-evidence').forEach(span => span.replaceWith(document.createTextNode(span.textContent)));
+    container.querySelectorAll('p.hl-evidence-para').forEach(p => p.classList.remove('hl-evidence-para', 'bg-amber-100/80', 'rounded', 'px-1.5', 'py-0.5'));
 
     const targetQuote = (q.evidence || '').trim() || findBestSentenceLocal(q, state.activeTest.parts[state.activePartIdx]);
     if (!targetQuote) {
@@ -8381,18 +8695,27 @@ You should say:
     const normForMatch = s => String(s || '')
       .replace(/[‘’]/g, "'")
       .replace(/[“”]/g, '"')
+      .replace(/[–—]/g, '-')
       .replace(/\s+/g, ' ')
       .trim()
       .toLowerCase();
-    const qNorm = normForMatch(targetQuote);
 
-    let matchedEl = null;
-    for (const p of container.querySelectorAll('p')) {
+    // Split multi-turn Listening quotes joined by "..." or "…" and strip leading SPEAKER: prefixes
+    const rawSegments = targetQuote
+      .split(/\s*(?:\.{3,}|…)\s*/)
+      .map(s => s.trim().replace(/^["“]+|["”]+$/g, '').trim())
+      .filter(s => s.length >= 6);
+    const segments = rawSegments.length ? rawSegments : [targetQuote];
+
+    const highlightSegmentInPara = (p, seg) => {
+      const cleanSeg = seg.replace(/^[A-Z][A-Z0-9\s.'-]{0,24}:\s*/, '').trim() || seg;
       const pNorm = normForMatch(p.textContent);
-      if (!pNorm.includes(qNorm)) continue;
-      // Build flexible whitespace/quote regex that matches inside plain text nodes without breaking HTML tags
-      const parts = targetQuote.trim().split(/\s+/).map(w => escapeRegex(w).replace(/['’]/g, "['’]").replace(/["“”]/g, '["“”]'));
-      const flexRe = new RegExp(parts.join('\\s+'), 'i');
+      const sNorm = normForMatch(cleanSeg);
+      if (!sNorm || !pNorm.includes(sNorm)) return null;
+
+      // Try exact text-node match first (Reading paragraphs)
+      const words = cleanSeg.split(/\s+/).map(w => escapeRegex(w).replace(/['’]/g, "['’]").replace(/["“”]/g, '["“”]').replace(/-/g, '[-–—]'));
+      const flexRe = new RegExp(words.join('\\s+'), 'i');
       const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT, null);
       let node;
       while ((node = walker.nextNode())) {
@@ -8409,16 +8732,43 @@ You should say:
           frag.appendChild(mark);
           if (after) frag.appendChild(document.createTextNode(after));
           node.parentNode.replaceChild(frag, node);
-          matchedEl = mark;
+          return mark;
+        }
+      }
+      // Fallback when words are wrapped in .rev-w spans or inline tags: highlight matching word spans or paragraph
+      const wordSpans = Array.from(p.querySelectorAll('.rev-w'));
+      if (wordSpans.length) {
+        const segTokens = sNorm.replace(/[^a-z0-9'\s-]/g, ' ').split(/\s+/).filter(Boolean);
+        const spanTokens = wordSpans.map(sp => normForMatch(sp.textContent).replace(/[^a-z0-9'-]/g, ''));
+        if (segTokens.length >= 2) {
+          for (let i = 0; i <= spanTokens.length - segTokens.length; i++) {
+            let ok = true;
+            for (let j = 0; j < segTokens.length; j++) {
+              if (spanTokens[i + j] !== segTokens[j]) { ok = false; break; }
+            }
+            if (ok) {
+              for (let j = 0; j < segTokens.length; j++) {
+                wordSpans[i + j].classList.add('hl-evidence');
+              }
+              return wordSpans[i];
+            }
+          }
+        }
+      }
+      p.classList.add('hl-evidence-para', 'bg-amber-100/80', 'rounded', 'px-1.5', 'py-0.5');
+      return p;
+    };
+
+    let matchedEl = null;
+    const paras = Array.from(container.querySelectorAll('p'));
+    for (const seg of segments) {
+      for (const p of paras) {
+        const hit = highlightSegmentInPara(p, seg);
+        if (hit) {
+          if (!matchedEl) matchedEl = hit;
           break;
         }
       }
-      if (!matchedEl) {
-        // Fallback: highlight entire matching paragraph subtly if quote spans across nested inline tags
-        p.classList.add('bg-amber-100/80', 'rounded', 'px-1.5', 'py-0.5');
-        matchedEl = p;
-      }
-      break;
     }
 
     if (matchedEl) {
@@ -8457,19 +8807,36 @@ You should say:
     const q = getAllQuestions(state.activeTest).find(item => item.id === qId);
     const expEl = document.getElementById(`exp-text-${qId}`);
     if (!q || !expEl) return;
+    const btn = document.querySelector(`[data-ai-explain="${qId}"]`);
+
+    // Toggle collapse if already open
+    if (expEl.dataset.expOpen === '1' && !expEl.classList.contains('hidden')) {
+      expEl.classList.add('hidden');
+      expEl.dataset.expOpen = '0';
+      if (btn) btn.textContent = 'Giải thích sâu';
+      return;
+    }
+
+    expEl.classList.remove('hidden');
+    expEl.dataset.expOpen = '1';
+    if (btn) btn.textContent = 'Ẩn giải thích';
+
+    if (expEl.dataset.expLoaded === '1' && expEl.innerHTML.trim()) return;
 
     const part = state.activeTest.parts[q.partIdx];
     const passageText = (part.paragraphs || part.transcript || []).map(p => (p.label ? p.label + '. ' : '') + p.text).join('\n');
 
-    if (state.settings.geminiKey) {
+    if (state.settings.geminiKey && !q.aiEnhanced) {
       expEl.innerHTML = `<span class="text-blue-700 font-medium">Đang phân tích bằng Gemini AI...</span>`;
       try {
-        const promptText = `Bạn là giáo viên IELTS 8.5. Hãy giải thích ngắn gọn bằng tiếng Việt (3 câu, dùng dấu gạch nối chuẩn -, không dùng dấu gạch dài) vì sao đáp án Câu ${q.id} là "${q.answer}".\nCâu hỏi: ${q.prompt || ''}\nNội dung:\n${passageText.slice(0, 4000)}`;
+        const promptText = `Bạn là giáo viên IELTS 8.5. Hãy giải thích ngắn gọn bằng tiếng Việt (3 câu, dùng dấu gạch nối chuẩn -, không dùng dấu gạch dài) vì sao đáp án Câu ${q.id} là "${q.answer}".\nCâu hỏi: ${formatExplanationText(q.prompt || '')}\nNội dung:\n${passageText.slice(0, 4000)}`;
         const res = await callGeminiApi(promptText, { temperature: 0.2, maxOutputTokens: 400 });
         const text = res.text;
         if (text) {
-          q.explanation = text.trim();
+          q.explanation = formatExplanationText(text.trim());
+          q.aiEnhanced = true;
           expEl.innerHTML = `<strong>Giải thích AI:</strong> ${escapeHtml(q.explanation)}`;
+          expEl.dataset.expLoaded = '1';
           return;
         }
       } catch (e) {
@@ -8477,8 +8844,11 @@ You should say:
       }
     }
 
-    const best = q.evidence || findBestSentenceLocal(q, part);
-    expEl.innerHTML = `${q.explanation ? escapeHtml(q.explanation) : `Đáp án chuẩn: ${escapeHtml(q.answer)}.`}${best ? ` <span class="text-slate-600">(Dẫn chứng: "${escapeHtml(best)}")</span>` : ''}`;
+    const cleanExp = formatExplanationText(q.explanation || '');
+    const best = (q.evidence || findBestSentenceLocal(q, part) || '').trim();
+    const hasEvidenceInExp = best && cleanExp.toLowerCase().includes(best.slice(0, 24).toLowerCase());
+    expEl.innerHTML = `${cleanExp ? escapeHtml(cleanExp) : `Đáp án chuẩn: ${escapeHtml(q.answer)}.`}${best && !hasEvidenceInExp ? ` <span class="text-slate-600">(Dẫn chứng: "${escapeHtml(best)}")</span>` : ''}`;
+    expEl.dataset.expLoaded = '1';
   }
 
   // =========================================================================
@@ -9514,6 +9884,173 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
     if (sl2) sl2.value = String(pct);
     const tl2 = document.getElementById('rev-audio-time');
     if (tl2) tl2.textContent = timeText;
+    syncReviewTranscriptWordFocus();
+  }
+
+  function getReviewTranscriptLineRanges(part, totalDur) {
+    const lines = part?.transcript || part?.paragraphs || [];
+    if (!lines.length) return [];
+    const hasExplicit = lines.some(l => typeof l.startSec === 'number' || typeof l.start === 'number');
+    if (hasExplicit) {
+      return lines.map((l, i) => {
+        const s = typeof l.startSec === 'number' ? l.startSec : (typeof l.start === 'number' ? l.start : 0);
+        const nextL = lines[i + 1];
+        const nextS = nextL ? (typeof nextL.startSec === 'number' ? nextL.startSec : (typeof nextL.start === 'number' ? nextL.start : s + 6)) : Math.max(s + 5, totalDur || (s + 6));
+        const e = typeof l.endSec === 'number' ? l.endSec : (typeof l.end === 'number' ? l.end : Math.max(s + 1, nextS));
+        return { start: s, end: e };
+      });
+    }
+    const dur = Math.max(10, totalDur || lines.reduce((acc, l) => acc + Math.max(2, (l.text || '').length / 14.5), 0));
+    const weights = lines.map(l => Math.max(12, (l.text || '').length));
+    const totalW = weights.reduce((a, b) => a + b, 0) || 1;
+    let acc = 0;
+    return weights.map(w => {
+      const start = (acc / totalW) * dur;
+      acc += w;
+      const end = (acc / totalW) * dur;
+      return { start, end };
+    });
+  }
+
+  function seekListeningToReviewLine(paraIdx) {
+    const part = state.activeTest?.parts?.[state.activePartIdx];
+    const lines = part?.transcript || part?.paragraphs || [];
+    if (!part || !lines[paraIdx]) return;
+    const audioEl = document.getElementById('custom-audio-el');
+
+    if (state.audioUsingFile && audioEl && state.audioPlaylist && state.audioPlaylist.length) {
+      const isMulti = state.audioPlaylist.length > 1;
+      const targetPlIdx = isMulti ? Math.min(state.audioPlaylist.length - 1, state.activePartIdx) : 0;
+      const v = getPlaylistVirtualTimeInfo();
+      let partDur = 0;
+      let partOffset = 0;
+      if (isMulti) {
+        partDur = (Array.isArray(v.durs) && v.durs[targetPlIdx] > 0) ? v.durs[targetPlIdx] : (audioEl.duration || 360);
+      } else {
+        const fullDur = audioEl.duration || v.total || 1800;
+        const parts = state.activeTest.parts || [];
+        if (typeof part.partStartSec === 'number') {
+          partOffset = part.partStartSec;
+          const nextPart = parts[state.activePartIdx + 1];
+          partDur = (nextPart && typeof nextPart.partStartSec === 'number') ? Math.max(30, nextPart.partStartSec - partOffset) : Math.max(60, fullDur - partOffset);
+        } else {
+          const counts = parts.map(pt => (pt.transcript || pt.paragraphs || []).reduce((a, l) => a + Math.max(10, (l.text || '').length), 0) || 100);
+          const sumC = counts.reduce((a, b) => a + b, 0) || 1;
+          let beforeC = 0;
+          for (let i = 0; i < state.activePartIdx; i++) beforeC += counts[i];
+          partOffset = (beforeC / sumC) * fullDur;
+          partDur = (counts[state.activePartIdx] / sumC) * fullDur;
+        }
+      }
+      const ranges = getReviewTranscriptLineRanges(part, partDur);
+      const localStart = ranges[paraIdx] ? ranges[paraIdx].start : 0;
+      const seekSec = isMulti ? localStart : (partOffset + localStart);
+      state.audioPaused = false;
+      state.audioLoadPaused = false;
+      if (isMulti && state.audioPlaylistIdx !== targetPlIdx) {
+        state.pendingAudioSeekSec = seekSec;
+        playListeningPlaylistAt(targetPlIdx);
+      } else {
+        try { audioEl.currentTime = Math.max(0, seekSec); } catch (e) {}
+        audioEl.play().catch(() => {});
+        syncAudioPlayPauseIcon(true);
+      }
+      syncAudioTimelineUI();
+      return;
+    }
+
+    // TTS fallback: jump to matching line in audioQueue
+    if (!state.audioUsingFile && state.audioQueue && state.audioQueue.length) {
+      const targetText = (lines[paraIdx].text || '').trim().slice(0, 32).toLowerCase();
+      let hitIdx = state.audioQueue.findIndex(item => item.partIdx === state.activePartIdx && (item.text || '').trim().toLowerCase().includes(targetText));
+      if (hitIdx < 0) {
+        const partSteps = state.audioQueue.map((it, idx) => ({ it, idx })).filter(x => x.it.partIdx === state.activePartIdx);
+        if (partSteps.length) {
+          const rel = Math.min(partSteps.length - 1, Math.floor((paraIdx / Math.max(1, lines.length)) * partSteps.length));
+          hitIdx = partSteps[rel].idx;
+        }
+      }
+      if (hitIdx >= 0) {
+        state.audioCurrentStepIdx = hitIdx;
+        state.ttsCharOffset = 0;
+        state.ttsBaseOffset = 0;
+        state.audioPaused = false;
+        state.audioQueueActive = true;
+        playCurrentListeningTtsStep(0);
+      }
+    }
+  }
+
+  function syncReviewTranscriptWordFocus() {
+    const tr = document.getElementById('listening-review-transcript');
+    if (!tr) return;
+    tr.querySelectorAll('.rev-line-active').forEach(el => el.classList.remove('rev-line-active'));
+    tr.querySelectorAll('.rev-word-active').forEach(el => el.classList.remove('rev-word-active'));
+    if (!state.reviewMode || !state.reviewWordFocus) return;
+
+    const part = state.activeTest?.parts?.[state.activePartIdx];
+    const lines = part?.transcript || part?.paragraphs || [];
+    if (!lines.length) return;
+
+    let activeParaIdx = -1;
+    let wordRatio = 0;
+
+    if (state.audioUsingFile) {
+      const audioEl = document.getElementById('custom-audio-el');
+      if (!audioEl || !audioEl.getAttribute('src')) return;
+      const isMulti = state.audioPlaylist && state.audioPlaylist.length > 1;
+      if (isMulti && state.audioPlaylistIdx !== state.activePartIdx) return;
+      const v = getPlaylistVirtualTimeInfo();
+      let localTime = audioEl.currentTime || 0;
+      let partDur = audioEl.duration || 0;
+      if (!isMulti && (state.activeTest.parts || []).length > 1) {
+        const fullDur = audioEl.duration || v.total || 1800;
+        const parts = state.activeTest.parts || [];
+        let partOffset = 0;
+        if (typeof part.partStartSec === 'number') {
+          partOffset = part.partStartSec;
+          const nextPart = parts[state.activePartIdx + 1];
+          partDur = (nextPart && typeof nextPart.partStartSec === 'number') ? Math.max(30, nextPart.partStartSec - partOffset) : Math.max(60, fullDur - partOffset);
+        } else {
+          const counts = parts.map(pt => (pt.transcript || pt.paragraphs || []).reduce((a, l) => a + Math.max(10, (l.text || '').length), 0) || 100);
+          const sumC = counts.reduce((a, b) => a + b, 0) || 1;
+          let beforeC = 0;
+          for (let i = 0; i < state.activePartIdx; i++) beforeC += counts[i];
+          partOffset = (beforeC / sumC) * fullDur;
+          partDur = (counts[state.activePartIdx] / sumC) * fullDur;
+        }
+        if (localTime < partOffset || localTime > partOffset + partDur) return;
+        localTime = localTime - partOffset;
+      }
+      const ranges = getReviewTranscriptLineRanges(part, partDur);
+      for (let i = 0; i < ranges.length; i++) {
+        if (localTime >= ranges[i].start && localTime <= ranges[i].end) {
+          activeParaIdx = i;
+          const span = Math.max(0.2, ranges[i].end - ranges[i].start);
+          wordRatio = Math.min(0.99, Math.max(0, (localTime - ranges[i].start) / span));
+          break;
+        }
+      }
+    } else if (state.audioQueue && state.audioQueue.length) {
+      const step = state.audioQueue[state.audioCurrentStepIdx];
+      if (!step || step.partIdx !== state.activePartIdx) return;
+      const stepText = (step.text || '').trim().toLowerCase();
+      activeParaIdx = lines.findIndex(l => stepText.includes((l.text || '').trim().slice(0, 28).toLowerCase()));
+      if (activeParaIdx >= 0) {
+        const len = Math.max(1, (step.text || '').length);
+        wordRatio = Math.min(0.99, Math.max(0, (state.ttsCharOffset || 0) / len));
+      }
+    }
+
+    if (activeParaIdx < 0) return;
+    const pEl = tr.querySelector(`p[data-para-idx="${activeParaIdx}"]`);
+    if (!pEl) return;
+    pEl.classList.add('rev-line-active');
+    const spans = pEl.querySelectorAll('.rev-w');
+    if (spans.length) {
+      const wIdx = Math.min(spans.length - 1, Math.floor(wordRatio * spans.length));
+      spans[wIdx]?.classList.add('rev-word-active');
+    }
   }
 
   function previewListeningSeekByPercent(pct) {
@@ -11789,7 +12326,15 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
   }
 
   function getGeminiModelChain() {
-    const latest = ['gemini-4-carbon', 'gemini-4-neon', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-pro', 'gemini-2.5-flash'];
+    const latest = [
+      'gemini-carbon', 'gemini-argon', 'gemini-neon', 'gemini-helium',
+      'gemini-4-pro', 'gemini-4-flash',
+      'gemini-3.8-pro', 'gemini-3.8-flash',
+      'gemini-3.7-pro', 'gemini-3.7-flash',
+      'gemini-3.6-pro', 'gemini-3.6-flash',
+      'gemini-3.5-pro', 'gemini-3.5-flash',
+      'gemini-2.5-pro', 'gemini-2.5-flash'
+    ];
     const pref = state.settings.geminiModel;
     if (pref && pref !== 'auto') {
       return [pref, ...latest.filter(m => m !== pref)];
@@ -11797,7 +12342,40 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
     return latest;
   }
 
-  async function discoverAvailableGeminiModels(key) {
+  function scoreGeminiModelId(name) {
+    const n = String(name || '').toLowerCase();
+    let base = 100;
+    if (/\bcarbon\b|gemini-carbon|gemini-4-carbon/.test(n)) base = 600;
+    else if (/\bargon\b|gemini-argon|gemini-4-argon/.test(n)) base = 580;
+    else if (/\bneon\b|gemini-neon|gemini-4-neon/.test(n)) base = 560;
+    else if (/\bhelium\b|gemini-helium/.test(n)) base = 540;
+    else {
+      const vm = n.match(/gemini-(\d+)(?:\.(\d+))?/);
+      if (vm) {
+        base = parseInt(vm[1], 10) * 100 + (vm[2] ? parseInt(vm[2], 10) * 10 : 0);
+      }
+    }
+    if (/-pro\b/.test(n)) base += 8;
+    else if (/-flash-lite\b/.test(n)) base += 2;
+    else if (/-flash\b/.test(n)) base += 5;
+    if (/-latest\b/.test(n)) base += 1;
+    if (/-exp\b|-001\b|-002\b/.test(n)) base -= 1;
+    return base;
+  }
+
+  function populateGeminiModelSelect(models) {
+    const sel = document.getElementById('gemini-model-select');
+    if (!sel || !Array.isArray(models) || !models.length) return;
+    const curVal = state.settings.geminiModel || 'auto';
+    sel.innerHTML = `<option value="auto">Tự động dò và dùng phiên bản mới nhất trên API Key (${escapeHtml(models[0])})</option>` +
+      models.slice(0, 14).map((m, idx) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}${idx === 0 ? ' (Mới nhất trên tài khoản)' : ''}</option>`).join('');
+    sel.value = models.includes(curVal) ? curVal : 'auto';
+  }
+
+  async function discoverAvailableGeminiModels(key, forceRefresh = false) {
+    if (!forceRefresh && state._discoveredModelsKey === key && Array.isArray(state._discoveredModelsList) && state._discoveredModelsList.length) {
+      return state._discoveredModelsList;
+    }
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
       if (!r.ok) return [];
@@ -11805,19 +12383,14 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
       const list = (j.models || [])
         .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
         .map(m => (m.name || '').replace(/^models\//, ''))
-        .filter(n => /^gemini-/i.test(n) && !/embedding|tts|image|live|audio|vision|robotics|computer-use|transcribe/i.test(n));
-      const score = n => {
-        if (/gemini-4-carbon/i.test(n)) return 100;
-        if (/gemini-4-neon/i.test(n)) return 95;
-        if (/gemini-4/i.test(n)) return 90;
-        if (/gemini-3\.8/i.test(n)) return 85;
-        if (/gemini-3\.6/i.test(n)) return 80;
-        if (/gemini-3/i.test(n)) return 75;
-        if (/gemini-2\.5-pro/i.test(n)) return 70;
-        if (/gemini-2\.5-flash/i.test(n)) return 65;
-        return 50;
-      };
-      return list.sort((a, b) => score(b) - score(a));
+        .filter(n => /^gemini-/i.test(n) && !/embedding|tts|image|live|audio|vision|robotics|computer-use|transcribe|gemma|learnlm|aqa/i.test(n));
+      const sorted = list.sort((a, b) => scoreGeminiModelId(b) - scoreGeminiModelId(a));
+      if (sorted.length) {
+        state._discoveredModelsKey = key;
+        state._discoveredModelsList = sorted;
+        populateGeminiModelSelect(sorted);
+      }
+      return sorted;
     } catch (e) {
       return [];
     }
@@ -11827,7 +12400,7 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
     const cfg = Object.assign({}, genConfig);
     if (useThinking) {
       const lvl = state.settings.thinkingLevel || 'HIGH';
-      if (/gemini-(?:4|3)/i.test(model)) {
+      if (/gemini-(?:carbon|argon|neon|helium|4|3)/i.test(model)) {
         cfg.thinkingConfig = { thinkingLevel: lvl };
       } else if (/gemini-2\.5/i.test(model)) {
         cfg.thinkingConfig = { thinkingBudget: lvl === 'HIGH' ? 8192 : 4096 };
@@ -11889,14 +12462,19 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
       return null;
     };
 
-    const firstPass = await tryModelList(getGeminiModelChain());
-    if (firstPass) return firstPass;
+    const pref = state.settings.geminiModel;
+    const discovered = await discoverAvailableGeminiModels(key, Boolean(opts.forceRefreshModels));
 
-    const discovered = await discoverAvailableGeminiModels(key);
-    if (discovered.length) {
-      const secondPass = await tryModelList(discovered.slice(0, 6));
-      if (secondPass) return secondPass;
+    if (pref && pref !== 'auto') {
+      const prefRes = await tryModelList([pref, ...discovered.slice(0, 8)]);
+      if (prefRes) return prefRes;
+    } else if (discovered.length) {
+      const liveRes = await tryModelList(discovered.slice(0, 10));
+      if (liveRes) return liveRes;
     }
+
+    const fallbackRes = await tryModelList(getGeminiModelChain());
+    if (fallbackRes) return fallbackRes;
 
     throw new Error(lastErr || 'Không kết nối được tới Gemini API (kiểm tra mạng hoặc hạn mức API Key).');
   }
@@ -12825,9 +13403,10 @@ ${essay}`;
       st.className = 'text-xs text-blue-700 font-medium';
       st.textContent = 'Đang kiểm tra kết nối tới Gemini API...';
       try {
-        const res = await callGeminiApi('Reply with OK only.', { maxOutputTokens: 256 }, { useThinking: false });
+        const res = await callGeminiApi('Reply with OK only.', { maxOutputTokens: 256 }, { useThinking: false, forceRefreshModels: true });
         st.className = 'text-xs text-emerald-700 font-semibold';
-        st.textContent = `Kết nối thành công - đang sử dụng model: ${res.model}`;
+        const availCount = (state._discoveredModelsList || []).length;
+        st.textContent = `Kết nối thành công - đang dùng model mới nhất trên tài khoản: ${res.model}${availCount > 1 ? ` (đã dò ${availCount} model khả dụng)` : ''}`;
       } catch (err) {
         st.className = 'text-xs text-red-700 font-medium';
         st.textContent = `Kết nối thất bại: ${err.message}`;
