@@ -3114,7 +3114,8 @@ You should say:
     [STORAGE_KEYS.MEDIA_URL_MAP]: 'media_urls',
     [STORAGE_KEYS.LEXI_DECKS]: 'vocab_decks',
     [STORAGE_KEYS.LEXI_CORPUS]: 'vocab_corpus',
-    [STORAGE_KEYS.MANAGER_KEY]: 'manager_key'
+    [STORAGE_KEYS.MANAGER_KEY]: 'manager_key',
+    'lexi_mock_transcript_sync_v1': 'transcript_sync'
   };
 
   let _cloudDb = null;
@@ -18127,13 +18128,9 @@ service cloud.firestore {
         const localVal = safeGet(sKey, null);
         if (localVal === null) { clearKeyPendingSync(sKey); continue; }
         const snap = await _cloudDb.collection('lexi_ielts_mock').doc(docId).get();
-        const remoteVal = snap.exists ? snap.data()?.payload : null;
+        const remoteVal = snap.exists ? decodeCloudDoc(snap.data()) : null;
         const merged = smartMergeCloudPayload(sKey, localVal, remoteVal);
-        await _cloudDb.collection('lexi_ielts_mock').doc(docId).set({
-          payload: merged,
-          updatedAt: Date.now(),
-          updatedBy: state.currentUser ? state.currentUser.username : 'system'
-        });
+        await _cloudDb.collection('lexi_ielts_mock').doc(docId).set(encodeCloudDoc(merged));
         _cloudPulling = true;
         localStorage.setItem(sKey, JSON.stringify(merged));
         _cloudPulling = false;
@@ -18167,8 +18164,9 @@ service cloud.firestore {
           const sKey = reverseMap[chg.doc.id];
           if (!sKey || (Array.isArray(pendingKeys) && pendingKeys.includes(sKey))) return;
           const data = chg.doc.data();
-          if (data && data.payload !== undefined) {
-            const incoming = JSON.stringify(data.payload);
+          const decoded = decodeCloudDoc(data);
+          if (decoded !== undefined) {
+            const incoming = JSON.stringify(decoded);
             if (localStorage.getItem(sKey) !== incoming) {
               localStorage.setItem(sKey, incoming);
               changed = true;
@@ -18208,11 +18206,7 @@ service cloud.firestore {
           showToast(`Cảnh báo: mục "${docId}" gần chạm giới hạn 1MB của Firestore.`, 'info');
           return;
         }
-        await _cloudDb.collection('lexi_ielts_mock').doc(docId).set({
-          payload: value,
-          updatedAt: Date.now(),
-          updatedBy: state.currentUser ? state.currentUser.username : 'system'
-        });
+        await _cloudDb.collection('lexi_ielts_mock').doc(docId).set(encodeCloudDoc(value));
         clearKeyPendingSync(storageKey);
         const cfg = getCloudConfig();
         const r2Tag = isR2Configured() ? ' + Cloudflare R2' : ' (chưa gắn R2)';
@@ -18221,6 +18215,23 @@ service cloud.firestore {
         updateOfflineQueueStatusUI();
       }
     }, 450);
+  }
+
+  function encodeCloudDoc(val, by) {
+    return {
+      payloadJson: JSON.stringify(val),
+      format: 'json_v1',
+      updatedAt: Date.now(),
+      updatedBy: by || (state.currentUser ? state.currentUser.username : 'system')
+    };
+  }
+
+  function decodeCloudDoc(data) {
+    if (!data) return undefined;
+    if (typeof data.payloadJson === 'string') {
+      try { return JSON.parse(data.payloadJson); } catch (e) { return undefined; }
+    }
+    return data.payload;
   }
 
   async function pushAllToFirestore() {
@@ -18234,11 +18245,7 @@ service cloud.firestore {
       for (const [storageKey, docId] of Object.entries(CLOUD_SYNC_KEY_MAP)) {
         const val = safeGet(storageKey, null);
         if (val === null) continue;
-        await _cloudDb.collection('lexi_ielts_mock').doc(docId).set({
-          payload: val,
-          updatedAt: Date.now(),
-          updatedBy: state.currentUser ? state.currentUser.username : 'manager'
-        });
+        await _cloudDb.collection('lexi_ielts_mock').doc(docId).set(encodeCloudDoc(val, state.currentUser ? state.currentUser.username : 'manager'));
         pushed++;
       }
       const cfg = getCloudConfig();
@@ -18266,8 +18273,9 @@ service cloud.firestore {
       snap.forEach(doc => {
         const sKey = reverseMap[doc.id];
         const data = doc.data();
-        if (sKey && data && data.payload !== undefined) {
-          localStorage.setItem(sKey, JSON.stringify(data.payload));
+        const decoded = decodeCloudDoc(data);
+        if (sKey && decoded !== undefined) {
+          localStorage.setItem(sKey, JSON.stringify(decoded));
           updatedCount++;
         }
       });
