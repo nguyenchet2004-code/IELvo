@@ -2449,9 +2449,9 @@ What are the drawbacks of mass tourism?"></textarea>
         </div>
 
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
-          <h2 class="text-base font-bold text-slate-900">Đồng bộ từ vựng với LexiIELTS</h2>
-          <p class="text-xs text-slate-600">Tra từ trên bài đọc hoặc transcript và bấm "Lưu vào LexiIELTS" sẽ ghi trực tiếp vào <code class="bg-slate-100 px-1 py-0.5 rounded">ielts_vocab_corpus_v1</code> mà không ảnh hưởng dữ liệu cũ.</p>
-          <div id="lexi-sync-stats" class="text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-3">Hiện có <strong>6</strong> từ vựng và <strong>3</strong> bộ thẻ trong bộ nhớ LexiIELTS trên trình duyệt này.</div>
+          <h2 class="text-base font-bold text-slate-900">Đồng bộ từ vựng với Lexivo</h2>
+          <p class="text-xs text-slate-600">Tra từ trên bài đọc hoặc transcript và bấm "Lưu vào Lexivo" sẽ ghi trực tiếp vào <code class="bg-slate-100 px-1 py-0.5 rounded">ielts_vocab_corpus_v1</code> mà không ảnh hưởng dữ liệu cũ.</p>
+          <div id="lexi-sync-stats" class="text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-3">Hiện có <strong>6</strong> từ vựng và <strong>3</strong> bộ thẻ trong bộ nhớ Lexivo trên trình duyệt này.</div>
         </div>
       </section>
     </main>
@@ -3280,7 +3280,7 @@ Write ONE WORD ONLY for each answer.</div>
     </div>
   </div>
 
-  <!-- MINI FLASHCARD VOCAB POPUP (LEXIIELTS MINISIZE - REVIEW & RESULTS ONLY) -->
+  <!-- MINI FLASHCARD VOCAB POPUP (LEXIVO MINISIZE - REVIEW & RESULTS ONLY) -->
   <div id="vocab-mini-popup" class="hidden fixed z-[135] w-[350px] sm:w-[390px] max-w-[calc(100vw-20px)] max-h-[82vh] overflow-y-auto bg-white rounded-2xl shadow-2xl border border-slate-200/90 text-xs">
     <div class="p-4 space-y-3">
       <!-- Top Metadata & Audio Row -->
@@ -3371,7 +3371,7 @@ Write ONE WORD ONLY for each answer.</div>
 
       <div id="dict-body" class="text-sm text-slate-700 space-y-2 max-h-48 overflow-y-auto custom-scroll"></div>
 
-      <!-- Editable Meaning & Deck Picker (LexiIELTS Style) -->
+      <!-- Editable Meaning & Deck Picker (Lexivo Style) -->
       <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <label class="space-y-1">
@@ -3395,7 +3395,7 @@ Write ONE WORD ONLY for each answer.</div>
 
       <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
         <a id="dict-cambridge-link" href="#" target="_blank" rel="noopener" class="text-xs font-semibold text-blue-600 hover:underline">Mở trên Cambridge</a>
-        <button type="button" id="btn-dict-save-lexi" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Lưu vào bộ học LexiIELTS</button>
+        <button type="button" id="btn-dict-save-lexi" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Lưu vào bộ học Lexivo</button>
       </div>
     </div>
   </div>
@@ -3430,13 +3430,13 @@ Write ONE WORD ONLY for each answer.</div>
     </div>
   </div>
 
-  <!-- SAVED VOCABULARY BOOK MODAL (SYNCED WITH LEXIIELTS DECKS & CORPUS) -->
+  <!-- SAVED VOCABULARY BOOK MODAL (SYNCED WITH LEXIVO DECKS & CORPUS) -->
   <div id="modal-vocab-book" class="hidden fixed inset-0 z-[88] bg-slate-900/60 flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-2xl max-w-3xl w-full h-[82vh] max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
         <div>
-          <h3 class="text-sm sm:text-base font-bold">Sổ từ đã lưu (Đồng bộ LexiIELTS)</h3>
-          <p class="text-[11px] text-slate-300">Từ vựng tra từ bài Reading &amp; Listening Transcript được lưu chung với app từ vựng LexiIELTS</p>
+          <h3 class="text-sm sm:text-base font-bold">Sổ từ đã lưu (Đồng bộ Lexivo)</h3>
+          <p class="text-[11px] text-slate-300">Từ vựng tra từ bài Reading &amp; Listening Transcript được lưu chung với app từ vựng Lexivo</p>
         </div>
         <button type="button" id="btn-vb-close" class="text-slate-300 hover:text-white text-xl font-bold px-2">×</button>
       </div>
@@ -3449,7 +3449,7 @@ Write ONE WORD ONLY for each answer.</div>
             <button type="button" id="btn-vb-create-deck" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold shrink-0">+ Tạo bộ</button>
           </div>
         </div>
-        <button type="button" id="btn-vb-export-csv" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Xuất CSV nhập LexiIELTS</button>
+        <button type="button" id="btn-vb-export-csv" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Xuất CSV nhập Lexivo</button>
       </div>
       <div id="vb-words-list" class="flex-1 overflow-y-auto p-4 space-y-2 text-xs custom-scroll"></div>
     </div>
@@ -3490,7 +3490,7 @@ Write ONE WORD ONLY for each answer.</div>
           <div class="space-y-1.5">
             <label for="cloud-fb-config-input" class="block font-bold text-slate-800">Firebase Config (dán JSON hoặc đoạn <code>firebaseConfig</code> từ Firebase Console)</label>
             <textarea id="cloud-fb-config-input" rows="5" class="w-full rounded-xl border border-slate-300 p-3 font-mono text-[11px] focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="{&quot;apiKey&quot;: &quot;...&quot;, &quot;authDomain&quot;: &quot;...&quot;, &quot;projectId&quot;: &quot;...&quot;, &quot;appId&quot;: &quot;...&quot;}"></textarea>
-            <p class="text-[11px] text-slate-500">Có thể dùng chung luôn dự án Firebase hiện tại của app từ vựng LexiIELTS (dữ liệu Mock Test lưu riêng trong collection <code>lexi_ielts_mock</code>).</p>
+            <p class="text-[11px] text-slate-500">Có thể dùng chung luôn dự án Firebase hiện tại của app từ vựng Lexivo (dữ liệu Mock Test lưu riêng trong collection <code>lexi_ielts_mock</code>).</p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -4362,9 +4362,12 @@ You should say:
         <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
           <div class="flex items-center gap-2.5">
             <button type="button" data-teach-logo-home class="font-extrabold text-red-600 text-xl tracking-tight hover:opacity-80 transition cursor-pointer" title="Về Trang chủ Giảng dạy">IELvo</button>
-            <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">Chữa đề từ Kho đề thi</span>
+            <span id="te-header-badge" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">Chữa đề từ Kho đề thi</span>
           </div>
-          <span class="text-xs text-slate-500 hidden sm:inline">Vuốt / Back trình duyệt để về Trang chủ Giảng dạy</span>
+          <div class="flex items-center gap-2">
+            <span id="te-header-hint" class="text-xs text-slate-500 hidden sm:inline">Vuốt / Back trình duyệt để về Trang chủ Giảng dạy</span>
+            <button type="button" id="btn-te-pl-back" class="hidden px-3 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shadow-sm">← Quay lại</button>
+          </div>
         </div>
       </header>
       <main class="max-w-6xl w-full mx-auto px-4 py-6 pb-16 space-y-5 flex-1">
@@ -6266,7 +6269,7 @@ You should say:
     el.innerHTML = `
       <div class="rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-2.5 space-y-2">
         <div class="flex items-center justify-between gap-2 text-[11px]">
-          <span class="font-bold text-blue-900">Từ vựng LexiIELTS gợi ý (tập đưa vào bài)</span>
+          <span class="font-bold text-blue-900">Từ vựng Lexivo gợi ý (tập đưa vào bài)</span>
           <span class="px-2 py-0.5 rounded-full bg-white border border-blue-200 text-blue-800 font-bold">Đã dùng ${usedCount}/${words.length}</span>
         </div>
         <div class="flex flex-wrap gap-1.5">
@@ -8638,7 +8641,7 @@ ${numberedScript}`;
     const box = document.getElementById('lexi-sync-stats');
     const corpus = safeGet(STORAGE_KEYS.LEXI_CORPUS, []);
     const decks = safeGet(STORAGE_KEYS.LEXI_DECKS, []);
-    box.innerHTML = `Hiện có <strong>${Array.isArray(corpus) ? corpus.length : 0}</strong> từ vựng và <strong>${Array.isArray(decks) ? decks.length : 0}</strong> bộ thẻ trong bộ nhớ LexiIELTS trên trình duyệt này.`;
+    box.innerHTML = `Hiện có <strong>${Array.isArray(corpus) ? corpus.length : 0}</strong> từ vựng và <strong>${Array.isArray(decks) ? decks.length : 0}</strong> bộ thẻ trong bộ nhớ Lexivo trên trình duyệt này.`;
   }
 
   // =========================================================================
@@ -12336,7 +12339,7 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
   }
 
   // =========================================================================
-  // SELECTION, HIGHLIGHT, NOTES & LEXIIELTS DICTIONARY
+  // SELECTION, HIGHLIGHT, NOTES & LEXIVO DICTIONARY
   // =========================================================================
   let _lastVocabDblClickAt = 0;
 
@@ -13336,12 +13339,12 @@ ${notesAll ? '\nGhi chú của thí sinh:\n' + notesAll : ''}`;
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `lexi-ielts-vocab-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `lexivo-vocab-${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast(`Đã xuất ${list.length} từ sang file CSV chuẩn LexiIELTS.`, 'success');
+    showToast(`Đã xuất ${list.length} từ sang file CSV chuẩn Lexivo.`, 'success');
   }
 
   // =========================================================================
@@ -19837,14 +19840,14 @@ ${essay}`;
       return new Response(obj.body, { status: 200, headers });
     }
 
-    return new Response('LexiIELTS R2 Worker OK', { status: 200, headers: cors });
+    return new Response('Lexivo R2 Worker OK', { status: 200, headers: cors });
   }
 };`;
 
   const FIRESTORE_RULES_TEMPLATE = `rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Collection riêng cho IELTS Mock (không ảnh hưởng các collection khác của LexiIELTS)
+    // Collection riêng cho IELTS Mock (không ảnh hưởng các collection khác của Lexivo)
     match /lexi_ielts_mock/{docId} {
       allow read, write: if true;
     }
@@ -22799,8 +22802,10 @@ service cloud.firestore {
     mode: 'full',
     search: '',
     activeBook: null,
-    bookTestFilter: 'all'
+    bookTestFilter: 'all',
+    playlistPickMode: false
   };
+  let _teachPlReturnView = 'home';
   const _teachPanes = {
     a: { type: 'empty', title: '', docKey: '', zoom: 1.0, pdfDoc: null, pdfBytes: null, docxHtml: '', docxOrigHtml: '', imgUrl: '', videoUrl: '', webUrl: '', ytId: '', ytHostIdx: 0, boardPages: 1 },
     b: { type: 'empty', title: '', docKey: '', zoom: 1.0, pdfDoc: null, pdfBytes: null, docxHtml: '', docxOrigHtml: '', imgUrl: '', videoUrl: '', webUrl: '', ytId: '', ytHostIdx: 0, boardPages: 1 }
@@ -22882,7 +22887,7 @@ service cloud.firestore {
   }
 
   function openTeachHome(pushHist = true) { showTeachSubView('home', pushHist); }
-  function openTeachExams(pushHist = true) { showTeachSubView('exams', pushHist); }
+  function openTeachExams(pushHist = true) { _teachExamState.playlistPickMode = false; showTeachSubView('exams', pushHist); }
   function openTeachDesk(pushHist = true) { showTeachSubView('desk', pushHist); }
 
   function exitTeachingModeToManage(pushHist = true) {
@@ -23133,12 +23138,68 @@ service cloud.firestore {
       speaking: 'bg-emerald-100 text-emerald-800'
     };
 
+    const isPlPick = Boolean(_teachExamState.playlistPickMode);
+    const hdrBadge = document.getElementById('te-header-badge');
+    const hdrHint = document.getElementById('te-header-hint');
+    const plBackBtn = document.getElementById('btn-te-pl-back');
+    const getActivePl = () => {
+      const list = getTeachPlaylists();
+      return list.find(p => p.id === _teachPlActiveId) || list[0];
+    };
+    const activePlNow = isPlPick ? getActivePl() : null;
+    const plExamCount = activePlNow ? (activePlNow.items || []).filter(i => i.kind === 'exam' || i.kind === 'fulltest').length : 0;
+    if (hdrBadge) {
+      hdrBadge.textContent = isPlPick ? `Thêm đề vào: ${activePlNow?.name || 'Bộ bài giảng'}` : 'Chữa đề từ Kho đề thi';
+      hdrBadge.className = isPlPick
+        ? 'px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold'
+        : 'px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold';
+    }
+    if (hdrHint) hdrHint.classList.toggle('hidden', isPlPick);
+    if (plBackBtn) {
+      plBackBtn.classList.toggle('hidden', !isPlPick);
+      plBackBtn.textContent = plExamCount > 0 ? `← Quay lại (${plExamCount} đề)` : '← Quay lại';
+    }
+    const isPickedInPl = (id, isFt) => {
+      if (!activePlNow || !Array.isArray(activePlNow.items)) return false;
+      const k = isFt ? 'fulltest' : 'exam';
+      return activePlNow.items.some(i => i.kind === k && i.id === id);
+    };
+    const toggleExamInPl = (id, isFt) => {
+      const list = getTeachPlaylists();
+      const pl = list.find(p => p.id === _teachPlActiveId) || list[0];
+      if (!pl) return;
+      if (!Array.isArray(pl.items)) pl.items = [];
+      const k = isFt ? 'fulltest' : 'exam';
+      const existIdx = pl.items.findIndex(i => i.kind === k && i.id === id);
+      if (existIdx >= 0) {
+        pl.items.splice(existIdx, 1);
+      } else {
+        if (isFt) {
+          const ft = (state.fullTests || []).find(f => f.id === id);
+          if (!ft) return;
+          pl.items.push({ kind: 'fulltest', id: ft.id, title: `[FULL TEST] ${ft.title || 'Full Test'}` });
+        } else {
+          const t = (state.tests || []).find(x => x.id === id);
+          if (!t) return;
+          pl.items.push({ kind: 'exam', id: t.id, title: `[${(t.module || 'exam').toUpperCase()}] ${t.title || t.source || 'Đề thi'}` });
+        }
+      }
+      saveTeachPlaylists(list);
+      renderTeachExams();
+    };
+
     const bindLaunchers = () => {
       container.querySelectorAll('[data-te-open-ft]').forEach(btn => {
-        btn.addEventListener('click', () => launchExamInTeachingMode(btn.dataset.teOpenFt, true));
+        btn.addEventListener('click', () => {
+          if (_teachExamState.playlistPickMode) toggleExamInPl(btn.dataset.teOpenFt, true);
+          else launchExamInTeachingMode(btn.dataset.teOpenFt, true);
+        });
       });
       container.querySelectorAll('[data-te-start-test]').forEach(btn => {
-        btn.addEventListener('click', () => launchExamInTeachingMode(btn.dataset.teStartTest, false));
+        btn.addEventListener('click', () => {
+          if (_teachExamState.playlistPickMode) toggleExamInPl(btn.dataset.teStartTest, false);
+          else launchExamInTeachingMode(btn.dataset.teStartTest, false);
+        });
       });
     };
 
@@ -23166,7 +23227,7 @@ service cloud.firestore {
             const rLabel = rTest ? (rTest.source || rTest.title) : 'Không tìm thấy đề';
             const wLabel = wTest ? (wTest.promptTitle || wTest.source || wTest.title) : 'Không tìm thấy đề';
             return `
-              <div class="bg-white rounded-xl border-2 border-slate-900 shadow-sm p-4 flex flex-col justify-between gap-3.5">
+              <div class="bg-white rounded-xl border-2 ${isPlPick && isPickedInPl(ft.id, true) ? 'border-emerald-600 ring-2 ring-emerald-200' : 'border-slate-900'} shadow-sm p-4 flex flex-col justify-between gap-3.5">
                 <div class="space-y-2.5">
                   <div class="flex items-center justify-between gap-2">
                     <span class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase bg-slate-900 text-white">Full Test</span>
@@ -23180,7 +23241,7 @@ service cloud.firestore {
                   </div>
                 </div>
                 <div class="pt-2 border-t border-slate-100">
-                  <button type="button" data-te-open-ft="${escapeHtml(ft.id)}" class="w-full px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Mở chữa bài</button>
+                  <button type="button" data-te-open-ft="${escapeHtml(ft.id)}" class="w-full px-3 py-2 rounded-lg ${isPlPick && isPickedInPl(ft.id, true) ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-slate-900 hover:bg-slate-800'} text-white text-xs font-semibold transition">${isPlPick ? (isPickedInPl(ft.id, true) ? '✓ Đã thêm vào buổi (bấm để bỏ)' : '+ Thêm vào bộ bài giảng') : 'Mở chữa bài'}</button>
                 </div>
               </div>
             `;
@@ -23199,7 +23260,7 @@ service cloud.firestore {
       const totalQ = (t.module === 'reading' || t.module === 'listening') ? getAllQuestions(t).length : 0;
       const cardTitle = isSingle ? getSinglePartDisplayTitle(t, t.parts[0], 0) : (t.module === 'writing' ? getWritingDisplayTitle(t) : t.title);
       return `
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between gap-3.5 hover:border-slate-400 hover:shadow-md transition">
+        <div class="bg-white rounded-2xl border ${isPlPick && isPickedInPl(t.id, false) ? 'border-emerald-600 ring-2 ring-emerald-200' : 'border-slate-200 hover:border-slate-400'} shadow-sm p-4 flex flex-col justify-between gap-3.5 hover:shadow-md transition">
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-1.5">
@@ -23212,7 +23273,7 @@ service cloud.firestore {
             ${tags.length ? `<div class="flex flex-wrap gap-1.5 pt-0.5">${tags.slice(0, 4).map(tag => `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-medium">${escapeHtml(tag)}</span>`).join('')}</div>` : ''}
           </div>
           <div class="pt-2.5 border-t border-slate-100">
-            <button type="button" data-te-start-test="${escapeHtml(t.id)}" class="w-full px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Mở đề chữa bài</button>
+            <button type="button" data-te-start-test="${escapeHtml(t.id)}" class="w-full px-3 py-2 rounded-xl ${isPlPick && isPickedInPl(t.id, false) ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-slate-900 hover:bg-slate-800'} text-white text-xs font-semibold transition">${isPlPick ? (isPickedInPl(t.id, false) ? '✓ Đã thêm vào buổi (bấm để bỏ)' : '+ Thêm vào bộ bài giảng') : 'Mở đề chữa bài'}</button>
           </div>
         </div>
       `;
@@ -24263,6 +24324,8 @@ service cloud.firestore {
       openTeachDesk(true);
       _teachPanes.a.type = 'video'; _teachPanes.a.videoUrl = sv.url; _teachPanes.a.title = sv.title; _teachPanes.a.docKey = it.id;
       renderTeachPane('a');
+    } else if (it.kind === 'fulltest') {
+      launchExamInTeachingMode(it.id, true);
     } else if (it.kind === 'exam') {
       launchExamInTeachingMode(it.id, false);
     }
@@ -24314,7 +24377,30 @@ service cloud.firestore {
     const inp = document.getElementById('td-video-input');
     if (inp) { inp.value = ''; inp.click(); }
   });
-  document.getElementById('btn-td-pl-add-exam')?.addEventListener('click', () => openTeachPickerModal('playlist-exam', 'a', addPlItem));
+  document.getElementById('btn-td-pl-add-exam')?.addEventListener('click', () => {
+    const inExam = !document.getElementById('view-exam')?.classList.contains('hidden') && state.teachExamMode;
+    const inDesk = !document.getElementById('teach-desk')?.classList.contains('hidden');
+    _teachPlReturnView = inExam ? 'exam' : (inDesk ? 'desk' : 'home');
+    _teachExamState.playlistPickMode = true;
+    document.getElementById('td-playlist-drawer')?.classList.add('hidden');
+    showTeachSubView('exams', true);
+  });
+  document.getElementById('btn-te-pl-back')?.addEventListener('click', () => {
+    _teachExamState.playlistPickMode = false;
+    if (_teachPlReturnView === 'exam' && state.activeTest) {
+      state.teachExamMode = true;
+      document.getElementById('view-teach')?.classList.add('hidden');
+      document.getElementById('view-exam')?.classList.remove('hidden');
+      syncTeachExamOverlayVisibility();
+      syncCornerModeLabel(true);
+    } else if (_teachPlReturnView === 'desk') {
+      showTeachSubView('desk', false);
+    } else {
+      showTeachSubView('home', false);
+    }
+    const dr = document.getElementById('td-playlist-drawer');
+    if (dr) { dr.classList.remove('hidden'); renderTeachPlaylistDrawer(); }
+  });
   document.getElementById('btn-td-pl-prev')?.addEventListener('click', () => {
     const pl = getTeachPlaylists().find(p => p.id === _teachPlActiveId);
     if (pl && pl.items?.length) runTeachPlaylistItem(Math.max(0, (_teachPlActiveItemIdx <= 0 ? 0 : _teachPlActiveItemIdx - 1)));
