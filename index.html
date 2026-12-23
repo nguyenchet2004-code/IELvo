@@ -839,6 +839,17 @@
   border-color: rgba(148, 163, 184, 0.8);
   background: rgba(255, 255, 255, 0.65);
 }
+#modal-material-viewer .mat-text-box.mat-sticky-box {
+  background: #fef08a !important;
+  border: 1.5px solid #eab308 !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
+  padding: 6px 9px;
+  min-width: 110px;
+  min-height: 48px;
+}
+#modal-material-viewer .mat-text-box.mat-sticky-box .mat-text-content {
+  color: #422006 !important;
+}
 #modal-material-viewer .mat-text-box.is-selected {
   border-color: #2563eb;
   background: rgba(255, 255, 255, 0.92);
@@ -4119,8 +4130,9 @@ You should say:
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-xs font-bold text-slate-800">File đính kèm (Word .docx, PDF hoặc Ảnh - tùy chọn nếu có bài tập trực tiếp)</span>
           </div>
-          <input type="file" id="mat-form-file" accept=".docx,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,image/png,image/jpeg,image/webp" class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-900 file:text-white hover:file:bg-slate-700 cursor-pointer">
-          <div id="mat-form-file-info" class="text-[11px] text-slate-500"></div>
+          <input type="file" id="mat-form-file" multiple accept=".docx,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,image/png,image/jpeg,image/webp" class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-900 file:text-white hover:file:bg-slate-700 cursor-pointer">
+          <div id="mat-form-file-info" class="text-[11px] text-slate-500">Có thể chọn nhiều file cùng lúc - tên tài liệu sẽ tự điền theo tên file.</div>
+          <div id="mat-form-files-list" class="hidden space-y-1.5 max-h-40 overflow-y-auto pr-1 custom-scroll"></div>
           <input type="url" id="mat-form-url" placeholder="Hoặc dán link file trực tiếp (GitHub Pages materials/)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-slate-900">
         </div>
 
@@ -4135,11 +4147,17 @@ You should say:
               <button type="button" id="btn-mat-add-mcq" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-900 text-[11px] font-semibold">+ Trắc nghiệm</button>
               <button type="button" id="btn-mat-add-fill" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-900 text-[11px] font-semibold">+ Điền từ</button>
               <button type="button" id="btn-mat-add-short" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-900 text-[11px] font-semibold">+ Tự luận</button>
-              <button type="button" id="btn-mat-ai-extract" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold">AI tách bài tập từ file</button>
-              <button type="button" id="btn-mat-toggle-json" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-[11px] font-semibold">Nạp JSON</button>
+              <button type="button" id="btn-mat-toggle-json" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-[11px] font-semibold">Nạp file / dán JSON</button>
             </div>
           </div>
           <div id="mat-json-wrap" class="hidden space-y-2 p-2.5 rounded-lg bg-white border border-emerald-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
+              <span class="text-[11px] text-slate-600">Tải trực tiếp file <code class="font-mono text-emerald-700">.json</code> bài tập hoặc dán mảng JSON bên dưới:</span>
+              <label class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1.5 shrink-0">
+                <span>Chọn file .json</span>
+                <input type="file" id="mat-json-file" accept=".json,application/json" class="hidden">
+              </label>
+            </div>
             <textarea id="mat-json-input" rows="4" placeholder="[{&quot;type&quot;:&quot;mcq&quot;,&quot;prompt&quot;:&quot;She ___ to school every day.&quot;,&quot;options&quot;:[&quot;go&quot;,&quot;goes&quot;,&quot;going&quot;,&quot;gone&quot;],&quot;answer&quot;:&quot;B&quot;,&quot;explanation&quot;:&quot;Chủ ngữ ngôi thứ 3 số ít.&quot;},{&quot;type&quot;:&quot;fill&quot;,&quot;prompt&quot;:&quot;I have ____ (live) here for 5 years.&quot;,&quot;answer&quot;:&quot;lived&quot;,&quot;explanation&quot;:&quot;Hiện tại hoàn thành.&quot;}]" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-[11px]"></textarea>
             <div class="flex items-center justify-end gap-2">
               <button type="button" id="btn-mat-import-json" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">Thêm các câu từ JSON</button>
@@ -4223,29 +4241,42 @@ You should say:
         <span id="mat-viewer-title" class="text-xs sm:text-sm font-semibold truncate">[Mẫu] Unit 01: Academic Collocations &amp; Verb Tenses</span>
       </div>
       <div class="flex flex-wrap items-center gap-1.5 shrink-0 text-xs">
-        <div class="inline-flex items-center gap-1 bg-slate-800/90 p-0.5 rounded-lg">
-          <button type="button" data-mat-tool="highlight" class="mat-tool-btn w-7 h-7 rounded-md text-slate-200 hover:bg-slate-700 flex items-center justify-center transition" title="Bút lông (Highlight)" aria-label="Bút lông">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 11l6.232-6.232a2.5 2.5 0 113.536 3.536L12.536 14.536 8 16l1.464-4.536zM4 20h16"></path></svg>
+        <div class="inline-flex items-center gap-0.5 bg-slate-800/90 p-0.5 rounded-lg">
+          <button type="button" data-mat-tool="none" class="mat-tool-btn w-7 h-7 rounded-md bg-yellow-400 text-slate-950 flex items-center justify-center transition" title="Con trỏ / Cuộn trang" aria-label="Con trỏ">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3l14 9-7 2-3 7-4-18z"></path></svg>
           </button>
-          <button type="button" data-mat-tool="pencil" class="mat-tool-btn w-7 h-7 rounded-md text-slate-200 hover:bg-slate-700 flex items-center justify-center transition" title="Bút chì" aria-label="Bút chì">
+          <button type="button" data-mat-tool="pencil" class="mat-tool-btn w-7 h-7 rounded-md text-slate-200 hover:bg-slate-700 flex items-center justify-center transition" title="Bút viết" aria-label="Bút viết">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 3.487a2.1 2.1 0 112.97 2.97L7.5 18.79 3 20l1.21-4.5L16.862 3.487z"></path></svg>
           </button>
-          <button type="button" data-mat-tool="text" class="mat-tool-btn w-7 h-7 rounded-md bg-yellow-400 text-slate-950 flex items-center justify-center transition" title="Thêm chữ" aria-label="Thêm chữ">
+          <button type="button" data-mat-tool="highlight" class="mat-tool-btn w-7 h-7 rounded-md text-slate-200 hover:bg-slate-700 flex items-center justify-center transition" title="Bút dạ quang (Highlight)" aria-label="Bút dạ quang">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 11l6.232-6.232a2.5 2.5 0 113.536 3.536L12.536 14.536 8 16l1.464-4.536zM4 20h16"></path></svg>
+          </button>
+          <button type="button" data-mat-tool="line" class="mat-tool-btn w-7 h-7 rounded-md text-slate-200 hover:bg-slate-700 flex items-center justify-center transition" title="Đường thẳng" aria-label="Đường thẳng">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M5 19L19 5"></path></svg>
+          </button>
+          <button type="button" data-mat-tool="box" class="mat-tool-btn w-7 h-7 rounded-md text-slate-200 hover:bg-slate-700 flex items-center justify-center transition" title="Khung chữ nhật" aria-label="Khung chữ nhật">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.5"></rect></svg>
+          </button>
+          <button type="button" data-mat-tool="text" class="mat-tool-btn w-7 h-7 rounded-md text-slate-200 hover:bg-slate-700 flex items-center justify-center transition" title="Thêm chữ" aria-label="Thêm chữ">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 6h14M12 6v13M9 19h6"></path></svg>
           </button>
-          <button type="button" data-mat-tool="eraser" class="mat-tool-btn w-7 h-7 rounded-md text-slate-200 hover:bg-slate-700 flex items-center justify-center transition" title="Cục tẩy (xóa bút lông, bút chì và chữ)" aria-label="Cục tẩy">
+          <button type="button" data-mat-tool="sticky" class="mat-tool-btn w-7 h-7 rounded-md text-slate-200 hover:bg-slate-700 flex items-center justify-center transition" title="Ghi chú dán (Sticky Note)" aria-label="Ghi chú dán">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 4h14v11l-5 5H5V4zm9 16v-5h5"></path></svg>
+          </button>
+          <button type="button" data-mat-tool="eraser" class="mat-tool-btn w-7 h-7 rounded-md text-slate-200 hover:bg-slate-700 flex items-center justify-center transition" title="Cục tẩy (xóa nét, hình, chữ & ghi chú)" aria-label="Cục tẩy">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 19H9.5L4 13.5a2.121 2.121 0 010-3l7.5-7.5a2.121 2.121 0 013 0l5.5 5.5a2.121 2.121 0 010 3L14.5 17M8 9.5l6.5 6.5"></path></svg>
           </button>
         </div>
         <div id="mat-hl-tools" class="items-center gap-1 bg-slate-800/90 px-1.5 py-1 rounded-lg flex">
-          <button type="button" data-hl-color="#facc15" class="mat-hl-color w-4 h-4 rounded-full bg-yellow-400 opacity-75" title="Vàng"></button>
+          <button type="button" data-hl-color="#facc15" class="mat-hl-color w-4 h-4 rounded-full bg-yellow-400 opacity-75 hover:opacity-100" title="Vàng"></button>
           <button type="button" data-hl-color="#4ade80" class="mat-hl-color w-4 h-4 rounded-full bg-green-400 opacity-75 hover:opacity-100" title="Xanh lá"></button>
           <button type="button" data-hl-color="#f472b6" class="mat-hl-color w-4 h-4 rounded-full bg-pink-400 opacity-75 hover:opacity-100" title="Hồng"></button>
           <button type="button" data-hl-color="#ef4444" class="mat-hl-color w-4 h-4 rounded-full bg-red-500 hover:opacity-100 ring-2 ring-white" title="Đỏ"></button>
           <button type="button" data-hl-color="#2563eb" class="mat-hl-color w-4 h-4 rounded-full bg-blue-600 opacity-75 hover:opacity-100" title="Xanh dương"></button>
           <button type="button" data-hl-color="#0f172a" class="mat-hl-color w-4 h-4 rounded-full bg-slate-900 border border-slate-400 opacity-75 hover:opacity-100" title="Đen"></button>
-          <button type="button" id="btn-mat-hl-undo" class="px-1.5 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-[10px] font-semibold text-white">Hoàn tác</button>
-          <button type="button" id="btn-mat-hl-clear" class="px-1.5 py-0.5 rounded bg-slate-700 hover:bg-red-600 text-[10px] font-semibold text-white">Xóa hết</button>
+          <button type="button" id="btn-mat-hl-undo" class="px-1.5 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-[10px] font-semibold text-white" title="Hoàn tác">Hoàn tác</button>
+          <button type="button" id="btn-mat-hl-redo" class="px-1.5 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-[10px] font-semibold text-white" title="Làm lại">Làm lại</button>
+          <button type="button" id="btn-mat-hl-clear" class="px-1.5 py-0.5 rounded bg-slate-700 hover:bg-red-600 text-[10px] font-semibold text-white" title="Xóa toàn bộ ghi chú của bạn trên tài liệu này">Xóa hết</button>
         </div>
         <button type="button" id="btn-mat-zoom-out" class="w-7 h-7 rounded bg-slate-800 hover:bg-slate-700 font-bold" title="Thu nhỏ">-</button>
         <span id="mat-viewer-zoom" class="w-11 text-center font-mono text-[11px] text-slate-300">100%</span>
@@ -20920,6 +20951,8 @@ service cloud.firestore {
     return item.id;
   }
 
+  let _matViewerRedoStack = [];
+
   function redrawHighlightCanvas(hlCanvas, items) {
     const ctx = hlCanvas.getContext('2d');
     if (!ctx) return;
@@ -20929,23 +20962,40 @@ service cloud.firestore {
     (items || []).forEach(st => {
       if (!st || st.kind === 'text') return;
       if (!Array.isArray(st.pts) || st.pts.length < 2) return;
-      const isPencil = st.kind === 'pencil';
       ctx.save();
-      ctx.globalAlpha = isPencil ? 0.92 : 0.34;
-      ctx.strokeStyle = st.color || (isPencil ? '#ef4444' : '#facc15');
-      ctx.lineWidth = isPencil
-        ? Math.max(2, Math.round(w * (st.widthRatio || 0.0038)))
-        : Math.max(10, Math.round(w * (st.widthRatio || 0.024)));
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      ctx.beginPath();
-      st.pts.forEach((pt, idx) => {
-        const px = pt[0] * w;
-        const py = pt[1] * h;
-        if (idx === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      });
-      ctx.stroke();
+      if (st.kind === 'line') {
+        const p0 = st.pts[0], p1 = st.pts[st.pts.length - 1];
+        ctx.globalAlpha = 0.92;
+        ctx.strokeStyle = st.color || '#ef4444';
+        ctx.lineWidth = Math.max(2, Math.round(w * (st.widthRatio || 0.0038)));
+        ctx.beginPath();
+        ctx.moveTo(p0[0] * w, p0[1] * h);
+        ctx.lineTo(p1[0] * w, p1[1] * h);
+        ctx.stroke();
+      } else if (st.kind === 'box') {
+        const p0 = st.pts[0], p1 = st.pts[st.pts.length - 1];
+        ctx.globalAlpha = 0.92;
+        ctx.strokeStyle = st.color || '#ef4444';
+        ctx.lineWidth = Math.max(2, Math.round(w * (st.widthRatio || 0.0038)));
+        ctx.strokeRect(p0[0] * w, p0[1] * h, (p1[0] - p0[0]) * w, (p1[1] - p0[1]) * h);
+      } else {
+        const isPencil = st.kind === 'pencil';
+        ctx.globalAlpha = isPencil ? 0.92 : 0.34;
+        ctx.strokeStyle = st.color || (isPencil ? '#ef4444' : '#facc15');
+        ctx.lineWidth = isPencil
+          ? Math.max(2, Math.round(w * (st.widthRatio || 0.0038)))
+          : Math.max(10, Math.round(w * (st.widthRatio || 0.024)));
+        ctx.beginPath();
+        st.pts.forEach((pt, idx) => {
+          const px = pt[0] * w;
+          const py = pt[1] * h;
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      }
       ctx.restore();
     });
   }
@@ -20959,7 +21009,7 @@ service cloud.firestore {
 
   function syncTextLayerPointerMode(layerEl) {
     if (!layerEl) return;
-    const isDrawingTool = (_matToolMode === 'highlight' || _matToolMode === 'pencil');
+    const isDrawingTool = (_matToolMode === 'highlight' || _matToolMode === 'pencil' || _matToolMode === 'line' || _matToolMode === 'box');
     layerEl.classList.toggle('mat-text-passthrough', isDrawingTool);
     layerEl.classList.toggle('mat-text-eraser', _matToolMode === 'eraser');
   }
@@ -21008,7 +21058,7 @@ service cloud.firestore {
 
     textItems.forEach(item => {
       const box = document.createElement('div');
-      box.className = 'mat-text-box';
+      box.className = item.isSticky ? 'mat-text-box mat-sticky-box' : 'mat-text-box';
       box.dataset.textId = item.id;
       const isSel = _matSelectedText && _matSelectedText.pageKey === pageKey && _matSelectedText.id === item.id;
       if (isSel || autoEditId === item.id) box.classList.add('is-selected');
@@ -21241,7 +21291,29 @@ service cloud.firestore {
         const hit = normX >= (item.x - 0.015) && normX <= (item.x + approxW) && normY >= (item.y - 0.015) && normY <= (item.y + approxH);
         return !hit;
       }
-      if (!Array.isArray(item.pts)) return true;
+      if (!Array.isArray(item.pts) || item.pts.length < 2) return true;
+      const distToSeg = (ax, ay, bx, by, px, py) => {
+        const dx = bx - ax, dy = by - ay;
+        const len2 = dx * dx + dy * dy;
+        if (len2 === 0) return Math.hypot(px - ax, py - ay);
+        const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
+        return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+      };
+      if (item.kind === 'line') {
+        const p0 = item.pts[0], p1 = item.pts[item.pts.length - 1];
+        return distToSeg(p0[0], p0[1], p1[0], p1[1], normX, normY) > hitR;
+      }
+      if (item.kind === 'box') {
+        const p0 = item.pts[0], p1 = item.pts[item.pts.length - 1];
+        const x1 = Math.min(p0[0], p1[0]), x2 = Math.max(p0[0], p1[0]);
+        const y1 = Math.min(p0[1], p1[1]), y2 = Math.max(p0[1], p1[1]);
+        const hitEdge =
+          distToSeg(x1, y1, x2, y1, normX, normY) <= hitR ||
+          distToSeg(x2, y1, x2, y2, normX, normY) <= hitR ||
+          distToSeg(x2, y2, x1, y2, normX, normY) <= hitR ||
+          distToSeg(x1, y2, x1, y1, normX, normY) <= hitR;
+        return !hitEdge;
+      }
       const hitStroke = item.pts.some(pt => Math.hypot(pt[0] - normX, pt[1] - normY) <= hitR);
       return !hitStroke;
     });
@@ -21254,21 +21326,23 @@ service cloud.firestore {
     }
   }
 
-  function openInlineTextAnnotation(wrapEl, hlCanvas, pageKey, normX, normY) {
+  function openInlineTextAnnotation(wrapEl, hlCanvas, pageKey, normX, normY, isSticky = false) {
     const curMap = getMatHighlights(_matViewerItemId);
     if (!Array.isArray(curMap[pageKey])) curMap[pageKey] = [];
-    const txtColor = (_matHlColor === '#facc15') ? '#0f172a' : _matHlColor;
+    const txtColor = isSticky ? '#422006' : ((_matHlColor === '#facc15') ? '#0f172a' : _matHlColor);
     const newItem = {
       id: 'txt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
       kind: 'text',
+      isSticky: Boolean(isSticky),
       x: Math.min(0.76, Math.max(0.02, normX)),
-      y: Math.min(0.9, Math.max(0.02, normY)),
-      w: 0.24,
+      y: Math.min(0.88, Math.max(0.02, normY)),
+      w: isSticky ? 0.26 : 0.24,
       text: '',
       color: txtColor,
       fontRatio: 0.02
     };
     curMap[pageKey].push(newItem);
+    _matViewerRedoStack = [];
     saveMatHighlights(_matViewerItemId, curMap);
     _matSelectedText = { pageKey, id: newItem.id };
     renderTextAnnotationsLayer(wrapEl, pageKey, curMap[pageKey], newItem.id);
@@ -21300,8 +21374,8 @@ service cloud.firestore {
       if (_matToolMode === 'none') return;
       e.preventDefault();
       const pt = getNormPt(e);
-      if (_matToolMode === 'text') {
-        openInlineTextAnnotation(wrapEl, hlCanvas, pageKey, pt[0], pt[1]);
+      if (_matToolMode === 'text' || _matToolMode === 'sticky') {
+        openInlineTextAnnotation(wrapEl, hlCanvas, pageKey, pt[0], pt[1], _matToolMode === 'sticky');
         return;
       }
       hlCanvas.setPointerCapture?.(e.pointerId);
@@ -21310,11 +21384,12 @@ service cloud.firestore {
         eraseAtNormalizedPoint(pageKey, pt[0], pt[1], hlCanvas);
         return;
       }
+      const isShape = (_matToolMode === 'line' || _matToolMode === 'box');
       const isPencil = _matToolMode === 'pencil';
       curStroke = {
-        kind: isPencil ? 'pencil' : 'highlight',
+        kind: isShape ? _matToolMode : (isPencil ? 'pencil' : 'highlight'),
         color: _matHlColor,
-        widthRatio: isPencil ? 0.0038 : 0.024,
+        widthRatio: (isPencil || isShape) ? 0.0038 : 0.024,
         pts: [pt, pt]
       };
     });
@@ -21327,7 +21402,11 @@ service cloud.firestore {
         return;
       }
       if (!curStroke) return;
-      curStroke.pts.push(pt);
+      if (curStroke.kind === 'line' || curStroke.kind === 'box') {
+        curStroke.pts[1] = pt;
+      } else {
+        curStroke.pts.push(pt);
+      }
       const curMap = getMatHighlights(_matViewerItemId);
       redrawHighlightCanvas(hlCanvas, [...(curMap[pageKey] || []), curStroke]);
     });
@@ -21338,6 +21417,7 @@ service cloud.firestore {
       const curMap = getMatHighlights(_matViewerItemId);
       if (!Array.isArray(curMap[pageKey])) curMap[pageKey] = [];
       curMap[pageKey].push(curStroke);
+      _matViewerRedoStack = [];
       saveMatHighlights(_matViewerItemId, curMap);
       redrawHighlightCanvas(hlCanvas, curMap[pageKey]);
       curStroke = null;
@@ -21355,8 +21435,8 @@ service cloud.firestore {
         : 'mat-tool-btn w-7 h-7 rounded-md text-slate-200 hover:bg-slate-700 flex items-center justify-center transition';
     });
     if (tools) {
-      tools.classList.toggle('hidden', _matToolMode === 'none');
-      tools.classList.toggle('flex', _matToolMode !== 'none');
+      tools.classList.remove('hidden');
+      tools.classList.add('flex');
     }
     const cursor = _matToolMode === 'text' ? 'text' : (_matToolMode === 'eraser' ? 'cell' : (_matToolMode !== 'none' ? 'crosshair' : 'default'));
     document.querySelectorAll('#mat-viewer-pages canvas.mat-hl-layer').forEach(c => {
@@ -21615,6 +21695,83 @@ service cloud.firestore {
     renderExercisesBuilder();
   }
 
+  let _matPendingFiles = []; // [{ file, title }]
+  let _matAutoTitleValue = '';
+
+  function stripFileExt(name) {
+    return String(name || '').replace(/\.[^./\\]+$/, '').trim();
+  }
+
+  function renderMatPendingFilesList() {
+    const wrap = document.getElementById('mat-form-files-list');
+    const infoEl = document.getElementById('mat-form-file-info');
+    if (!wrap) return;
+    if (_matPendingFiles.length <= 1) {
+      wrap.innerHTML = '';
+      wrap.classList.add('hidden');
+      if (infoEl) {
+        if (_matPendingFiles.length === 1) {
+          const f = _matPendingFiles[0].file;
+          infoEl.textContent = `Đã chọn: ${f.name} (${(f.size / (1024 * 1024)).toFixed(2)} MB)`;
+        } else {
+          infoEl.textContent = 'Có thể chọn nhiều file cùng lúc - tên tài liệu sẽ tự điền theo tên file.';
+        }
+      }
+      return;
+    }
+    if (infoEl) {
+      infoEl.textContent = `Đã chọn ${_matPendingFiles.length} file - mỗi file sẽ được lưu thành 1 tài liệu riêng (có thể sửa tên bên dưới):`;
+    }
+    wrap.classList.remove('hidden');
+    wrap.innerHTML = _matPendingFiles.map((entry, idx) => `
+      <div class="flex items-center gap-2 p-1.5 rounded-lg bg-white border border-slate-200">
+        <span class="text-[10px] font-bold text-slate-400 w-5 text-center shrink-0">${idx + 1}</span>
+        <input type="text" data-mat-pf-idx="${idx}" value="${escapeHtml(entry.title)}" class="mat-pf-title flex-1 px-2 py-1 rounded border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-900" placeholder="Tên tài liệu...">
+        <span class="text-[10px] text-slate-400 shrink-0">${(entry.file.size / (1024 * 1024)).toFixed(1)}MB</span>
+        <button type="button" data-mat-pf-del="${idx}" class="mat-pf-del w-6 h-6 rounded hover:bg-red-50 text-slate-400 hover:text-red-600 font-bold text-xs shrink-0" title="Bỏ file này">×</button>
+      </div>
+    `).join('');
+    wrap.querySelectorAll('.mat-pf-title').forEach(inp => {
+      inp.addEventListener('input', () => {
+        const i = Number(inp.dataset.matPfIdx);
+        if (_matPendingFiles[i]) _matPendingFiles[i].title = inp.value;
+      });
+    });
+    wrap.querySelectorAll('.mat-pf-del').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.dataset.matPfDel);
+        _matPendingFiles.splice(i, 1);
+        renderMatPendingFilesList();
+        const nameEl = document.getElementById('mat-form-name');
+        if (_matPendingFiles.length === 1 && nameEl && (!nameEl.value.trim() || nameEl.value.trim() === _matAutoTitleValue)) {
+          _matAutoTitleValue = _matPendingFiles[0].title;
+          nameEl.value = _matAutoTitleValue;
+        }
+      });
+    });
+  }
+
+  function importExercisesJsonString(raw) {
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) throw new Error('JSON phải là một mảng [...] các câu hỏi.');
+    let added = 0;
+    arr.forEach(item => {
+      if (!item || !item.prompt) return;
+      const type = ['mcq', 'fill', 'short'].includes(item.type) ? item.type : (Array.isArray(item.options) ? 'mcq' : 'fill');
+      _matBuilderItems.push({
+        id: item.id || `q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        type,
+        prompt: String(item.prompt || ''),
+        options: type === 'mcq' ? (Array.isArray(item.options) ? item.options.slice(0, 4) : ['', '', '', '']) : undefined,
+        answer: String(item.answer || ''),
+        explanation: String(item.explanation || '')
+      });
+      added++;
+    });
+    renderExercisesBuilder();
+    return added;
+  }
+
   function openMaterialForm(matId) {
     const modal = document.getElementById('modal-material-form');
     if (!modal) return;
@@ -21628,7 +21785,13 @@ service cloud.firestore {
     document.getElementById('mat-form-lock-due').checked = Boolean(item && item.lockAfterDue);
     document.getElementById('mat-form-url').value = item ? (item.url || '') : '';
     document.getElementById('mat-form-file').value = '';
-    document.getElementById('mat-form-file-info').textContent = item && item.fileName ? `File hiện tại: ${item.fileName}` : '';
+    _matPendingFiles = [];
+    _matAutoTitleValue = '';
+    const fListEl = document.getElementById('mat-form-files-list');
+    if (fListEl) { fListEl.innerHTML = ''; fListEl.classList.add('hidden'); }
+    const fInputEl = document.getElementById('mat-form-file');
+    if (fInputEl) fInputEl.multiple = !item;
+    document.getElementById('mat-form-file-info').textContent = item && item.fileName ? `File hiện tại: ${item.fileName}` : 'Có thể chọn nhiều file cùng lúc - tên tài liệu sẽ tự điền theo tên file.';
     document.getElementById('mat-form-enabled').checked = item ? (item.enabled !== false) : true;
     document.getElementById('mat-form-student-search').value = '';
     document.getElementById('mat-json-wrap')?.classList.add('hidden');
@@ -21700,86 +21863,112 @@ service cloud.firestore {
     const urlInput = (document.getElementById('mat-form-url').value || '').trim();
     const enabled = Boolean(document.getElementById('mat-form-enabled').checked);
     const fileInput = document.getElementById('mat-form-file');
-    const file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+    const selectedFiles = _matPendingFiles.length
+      ? _matPendingFiles.slice()
+      : (fileInput && fileInput.files && fileInput.files.length ? Array.from(fileInput.files).map(f => ({ file: f, title: stripFileExt(f.name) })) : []);
     const allowedClassIds = Array.from(document.querySelectorAll('#mat-form-classes .mat-cls-chk:checked')).map(c => c.value);
     const allowedStudentIds = Array.from(document.querySelectorAll('#mat-form-students .mat-stu-chk:checked')).map(c => c.value);
     const exercises = _matBuilderItems.filter(q => (q.prompt || '').trim());
 
-    if (!title) return showErr('Vui lòng nhập tên tài liệu.');
-
     const list = getMaterials();
     const existing = id ? list.find(m => m.id === id) : null;
-    if (!file && !urlInput && !(existing && (existing.dbId || existing.url)) && !exercises.length) {
-      return showErr('Vui lòng đính kèm file PDF/ảnh, dán link tài liệu, hoặc thêm ít nhất 1 câu bài tập trực tiếp.');
+    const isMultiBatch = !existing && selectedFiles.length > 1;
+    const effectiveTitle = title || (selectedFiles.length === 1 ? (selectedFiles[0].title || stripFileExt(selectedFiles[0].file.name)) : '');
+
+    if (!isMultiBatch && !effectiveTitle) return showErr('Vui lòng nhập tên tài liệu.');
+    if (!selectedFiles.length && !urlInput && !(existing && (existing.dbId || existing.url)) && !exercises.length) {
+      return showErr('Vui lòng đính kèm file Word/PDF/ảnh, dán link tài liệu, hoặc thêm ít nhất 1 câu bài tập trực tiếp.');
     }
 
     const saveBtn = document.getElementById('btn-mat-form-save');
     saveBtn.disabled = true;
-    saveBtn.textContent = 'Đang lưu...';
+    saveBtn.textContent = isMultiBatch ? `Đang lưu (0/${selectedFiles.length})...` : 'Đang lưu...';
     try {
-      const matId = existing ? existing.id : `mat_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-      let dbId = existing ? (existing.dbId || '') : '';
-      let finalUrl = urlInput || (existing ? (existing.url || '') : '');
-      let viewUrl = existing ? (existing.viewUrl || '') : '';
-      let fileName = existing ? (existing.fileName || '') : '';
-      let mimeType = existing ? (existing.mimeType || '') : '';
+      const saveSingleFile = async (fileObj, recordTitle, existingRec) => {
+        const matId = existingRec ? existingRec.id : `mat_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        let dbId = existingRec ? (existingRec.dbId || '') : '';
+        let finalUrl = (!isMultiBatch ? urlInput : '') || (existingRec ? (existingRec.url || '') : '');
+        let viewUrl = existingRec ? (existingRec.viewUrl || '') : '';
+        let fileName = existingRec ? (existingRec.fileName || '') : '';
+        let mimeType = existingRec ? (existingRec.mimeType || '') : '';
 
-      if (file) {
-        if (file.size > 12 * 1024 * 1024) {
-          throw new Error('File vượt quá 12MB. Vui lòng nén PDF nhỏ hơn hoặc tải lên GitHub repo materials/ rồi dán link.');
-        }
-        dbId = `matblob_${matId}`;
-        fileName = file.name;
-        const lowName = file.name.toLowerCase();
-        mimeType = file.type || (lowName.endsWith('.docx') ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : (lowName.endsWith('.pdf') ? 'application/pdf' : 'image/png'));
-        await saveAudioBlobToDB(dbId, file, { folder: 'materials', filename: file.name, skipAutoQueue: true });
-        if (isDriveUploadConfigured() && navigator.onLine) {
-          try {
-            const up = await uploadMediaToGoogleDrive(file, 'materials', file.name);
-            if (up) {
-              finalUrl = up.streamUrl || up.viewUrl || finalUrl;
-              viewUrl = up.viewUrl || '';
-              const map = safeGet(STORAGE_KEYS.MEDIA_URL_MAP, {});
-              if (finalUrl) map[dbId] = finalUrl;
-              if (viewUrl) map[`${dbId}__view`] = viewUrl;
-              safeSet(STORAGE_KEYS.MEDIA_URL_MAP, map);
-              scheduleCloudPushKey(STORAGE_KEYS.MEDIA_URL_MAP);
+        if (fileObj) {
+          if (fileObj.size > 12 * 1024 * 1024) {
+            throw new Error(`File "${fileObj.name}" vượt quá 12MB. Vui lòng nén nhỏ hơn hoặc tải lên GitHub repo materials/ rồi dán link.`);
+          }
+          dbId = `matblob_${matId}`;
+          fileName = fileObj.name;
+          const lowName = fileObj.name.toLowerCase();
+          mimeType = fileObj.type || (lowName.endsWith('.docx') ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : (lowName.endsWith('.pdf') ? 'application/pdf' : 'image/png'));
+          await saveAudioBlobToDB(dbId, fileObj, { folder: 'materials', filename: fileObj.name, skipAutoQueue: true });
+          if (isDriveUploadConfigured() && navigator.onLine) {
+            try {
+              const up = await uploadMediaToGoogleDrive(fileObj, 'materials', fileObj.name);
+              if (up) {
+                finalUrl = up.streamUrl || up.viewUrl || finalUrl;
+                viewUrl = up.viewUrl || '';
+                const map = safeGet(STORAGE_KEYS.MEDIA_URL_MAP, {});
+                if (finalUrl) map[dbId] = finalUrl;
+                if (viewUrl) map[`${dbId}__view`] = viewUrl;
+                safeSet(STORAGE_KEYS.MEDIA_URL_MAP, map);
+                scheduleCloudPushKey(STORAGE_KEYS.MEDIA_URL_MAP);
+              }
+            } catch (upErr) {
+              showToast(`Đã lưu nội bộ "${recordTitle}", nhưng chưa đẩy được lên Google Drive: ${upErr.message}`, 'info');
             }
-          } catch (upErr) {
-            showToast('Đã lưu nội bộ, nhưng chưa đẩy được lên Google Drive: ' + upErr.message, 'info');
           }
         }
-      }
 
-      const record = {
-        id: matId,
-        title,
-        category,
-        description,
-        dueAt: dueAt && !isNaN(dueAt) ? dueAt : 0,
-        lockAfterDue,
-        dbId,
-        url: finalUrl,
-        viewUrl,
-        fileName,
-        mimeType: mimeType || (finalUrl.toLowerCase().match(/\.docx(\?|$)/) ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : (finalUrl.toLowerCase().match(/\.(png|jpe?g|webp)(\?|$)/) ? 'image/png' : 'application/pdf')),
-        exercises,
-        enabled,
-        allowedClassIds,
-        allowedStudentIds,
-        createdAt: existing ? (existing.createdAt || Date.now()) : Date.now(),
-        updatedAt: Date.now()
+        return {
+          id: matId,
+          title: recordTitle || stripFileExt(fileName) || 'Tài liệu',
+          category,
+          description,
+          dueAt: dueAt && !isNaN(dueAt) ? dueAt : 0,
+          lockAfterDue,
+          dbId,
+          url: finalUrl,
+          viewUrl,
+          fileName,
+          mimeType: mimeType || (finalUrl.toLowerCase().match(/\.docx(\?|$)/) ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : (finalUrl.toLowerCase().match(/\.(png|jpe?g|webp)(\?|$)/) ? 'image/png' : 'application/pdf')),
+          exercises: JSON.parse(JSON.stringify(exercises)),
+          enabled,
+          allowedClassIds,
+          allowedStudentIds,
+          createdAt: existingRec ? (existingRec.createdAt || Date.now()) : Date.now(),
+          updatedAt: Date.now()
+        };
       };
-      if (existing) {
-        const idx = list.findIndex(x => x.id === existing.id);
-        list[idx] = record;
+
+      if (isMultiBatch) {
+        const createdRecords = [];
+        for (let i = 0; i < selectedFiles.length; i++) {
+          saveBtn.textContent = `Đang lưu (${i + 1}/${selectedFiles.length})...`;
+          const entry = selectedFiles[i];
+          const rec = await saveSingleFile(entry.file, (entry.title || '').trim() || stripFileExt(entry.file.name), null);
+          createdRecords.push(rec);
+        }
+        createdRecords.reverse().forEach(r => list.unshift(r));
+        saveMaterials(list);
+        _matPendingFiles = [];
+        closeMaterialForm();
+        renderMaterials();
+        showToast(`Đã tải lên thành công ${createdRecords.length} tài liệu!`, 'success');
       } else {
-        list.unshift(record);
+        const singleFile = selectedFiles.length ? selectedFiles[0].file : null;
+        const record = await saveSingleFile(singleFile, effectiveTitle, existing);
+        if (existing) {
+          const idx = list.findIndex(x => x.id === existing.id);
+          list[idx] = record;
+        } else {
+          list.unshift(record);
+        }
+        saveMaterials(list);
+        _matPendingFiles = [];
+        closeMaterialForm();
+        renderMaterials();
+        showToast(existing ? 'Đã cập nhật tài liệu.' : 'Đã thêm tài liệu mới.', 'success');
       }
-      saveMaterials(list);
-      closeMaterialForm();
-      renderMaterials();
-      showToast(existing ? 'Đã cập nhật tài liệu.' : 'Đã thêm tài liệu mới.', 'success');
     } catch (err) {
       showErr(err.message || 'Không lưu được tài liệu.');
     } finally {
@@ -22340,6 +22529,7 @@ service cloud.firestore {
     _matViewerZoom = 1.0;
     _matViewerDoc = null;
     _matViewerItemId = item.id;
+    _matViewerRedoStack = [];
     _matViewerActive = true;
     syncHighlightToolbarUI();
     modal.classList.remove('hidden');
@@ -22437,27 +22627,47 @@ service cloud.firestore {
   document.getElementById('btn-mat-toggle-json')?.addEventListener('click', () => {
     document.getElementById('mat-json-wrap')?.classList.toggle('hidden');
   });
+  document.getElementById('mat-form-file')?.addEventListener('change', (e) => {
+    const files = Array.from(e.target.files || []);
+    const isEditing = Boolean((document.getElementById('mat-form-id')?.value || '').trim());
+    _matPendingFiles = (isEditing ? files.slice(0, 1) : files).map(f => ({
+      file: f,
+      title: stripFileExt(f.name)
+    }));
+    const nameEl = document.getElementById('mat-form-name');
+    if (nameEl && _matPendingFiles.length > 0) {
+      const curVal = nameEl.value.trim();
+      if (!curVal || curVal === _matAutoTitleValue) {
+        _matAutoTitleValue = _matPendingFiles[0].title;
+        nameEl.value = _matAutoTitleValue;
+      }
+    }
+    renderMatPendingFilesList();
+  });
+
+  document.getElementById('mat-json-file')?.addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      const raw = await file.text();
+      const added = importExercisesJsonString(raw);
+      document.getElementById('mat-json-input').value = '';
+      document.getElementById('mat-json-wrap').classList.add('hidden');
+      showToast(`Đã nạp ${added} câu hỏi từ file ${file.name}!`, 'success');
+    } catch (err) {
+      showToast('Lỗi đọc file JSON: ' + err.message, 'error');
+    } finally {
+      e.target.value = '';
+    }
+  });
+
   document.getElementById('btn-mat-import-json')?.addEventListener('click', () => {
     try {
       const raw = document.getElementById('mat-json-input')?.value || '';
-      const arr = JSON.parse(raw);
-      if (!Array.isArray(arr)) throw new Error('JSON phải là một mảng [...] các câu hỏi.');
-      arr.forEach(item => {
-        if (!item || !item.prompt) return;
-        const type = ['mcq', 'fill', 'short'].includes(item.type) ? item.type : (Array.isArray(item.options) ? 'mcq' : 'fill');
-        _matBuilderItems.push({
-          id: item.id || `q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          type,
-          prompt: String(item.prompt || ''),
-          options: type === 'mcq' ? (Array.isArray(item.options) ? item.options.slice(0, 4) : ['', '', '', '']) : undefined,
-          answer: String(item.answer || ''),
-          explanation: String(item.explanation || '')
-        });
-      });
-      renderExercisesBuilder();
+      const added = importExercisesJsonString(raw);
       document.getElementById('mat-json-input').value = '';
       document.getElementById('mat-json-wrap').classList.add('hidden');
-      showToast(`Đã nạp ${arr.length} câu hỏi từ JSON!`, 'success');
+      showToast(`Đã nạp ${added} câu hỏi từ JSON!`, 'success');
     } catch (e) {
       showToast('Lỗi đọc JSON: ' + e.message, 'error');
     }
@@ -22518,7 +22728,8 @@ service cloud.firestore {
     const keys = Object.keys(map).filter(k => Array.isArray(map[k]) && map[k].length);
     if (!keys.length) return;
     const lastKey = keys[keys.length - 1];
-    map[lastKey].pop();
+    const popped = map[lastKey].pop();
+    if (popped) _matViewerRedoStack.push({ pageKey: lastKey, item: popped });
     saveMatHighlights(_matViewerItemId, map);
     const c = document.querySelector(`#mat-viewer-pages canvas.mat-hl-layer[data-hl-page="${lastKey}"]`);
     if (c) {
@@ -22527,9 +22738,24 @@ service cloud.firestore {
       if (wrapEl) renderTextAnnotationsLayer(wrapEl, lastKey, map[lastKey]);
     }
   });
+  document.getElementById('btn-mat-hl-redo')?.addEventListener('click', () => {
+    if (!_matViewerItemId || !_matViewerRedoStack.length) return;
+    const entry = _matViewerRedoStack.pop();
+    const map = getMatHighlights(_matViewerItemId);
+    if (!Array.isArray(map[entry.pageKey])) map[entry.pageKey] = [];
+    map[entry.pageKey].push(entry.item);
+    saveMatHighlights(_matViewerItemId, map);
+    const c = document.querySelector(`#mat-viewer-pages canvas.mat-hl-layer[data-hl-page="${entry.pageKey}"]`);
+    if (c) {
+      redrawHighlightCanvas(c, map[entry.pageKey]);
+      const wrapEl = c.closest('.mat-page-wrap');
+      if (wrapEl) renderTextAnnotationsLayer(wrapEl, entry.pageKey, map[entry.pageKey]);
+    }
+  });
   document.getElementById('btn-mat-hl-clear')?.addEventListener('click', () => {
     if (!_matViewerItemId) return;
     clearSelectedTextBoxes();
+    _matViewerRedoStack = [];
     saveMatHighlights(_matViewerItemId, {});
     document.querySelectorAll('#mat-viewer-pages canvas.mat-hl-layer').forEach(c => redrawHighlightCanvas(c, []));
     document.querySelectorAll('#mat-viewer-pages .mat-text-layer').forEach(l => { l.innerHTML = ''; });
@@ -24063,17 +24289,41 @@ service cloud.firestore {
         return;
       }
       let blob = null;
-      if (item.fileBlobKey) { try { blob = await loadAudioBlobFromDB(item.fileBlobKey); } catch {} }
-      const url = item.fileUrl || '';
-      if (item.fileType === 'docx') {
-        const buf = blob ? await blob.arrayBuffer() : await (await fetch(url)).arrayBuffer();
+      const blobKey = item.dbId || item.fileBlobKey || '';
+      if (blobKey) {
+        try {
+          const rec = await loadAudioBlobFromDB(blobKey);
+          blob = rec ? (rec instanceof Blob ? rec : (rec.blob || null)) : null;
+        } catch {}
+      }
+      const mediaMap = safeGet(STORAGE_KEYS.MEDIA_URL_MAP, {});
+      const url = item.url || item.viewUrl || (blobKey ? (mediaMap[blobKey] || mediaMap[`${blobKey}__view`] || '') : '') || item.fileUrl || '';
+      if (!blob && !url) {
+        showToast('Tài liệu này chưa có file đính kèm để trình chiếu (chỉ có bài tập trực tiếp).', 'info');
+        return;
+      }
+      const mime = String(item.mimeType || (blob && blob.type) || '').toLowerCase();
+      const lowSrc = `${item.fileName || ''} ${url}`.toLowerCase();
+      const isDocx = item.fileType === 'docx' || mime.includes('wordprocessingml') || /\.docx(\?|$)/i.test(lowSrc);
+      const isImg = item.fileType === 'image' || mime.startsWith('image/') || /\.(png|jpe?g|webp|gif)(\?|$)/i.test(lowSrc);
+
+      const loadBytes = async () => {
+        if (blob) return await blob.arrayBuffer();
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status} khi tải file từ link.`);
+        return await resp.arrayBuffer();
+      };
+
+      if (isDocx) {
+        if (typeof window.mammoth === 'undefined') throw new Error('Cần kết nối mạng để đọc file Word (.docx).');
+        const buf = await loadBytes();
         const res = await window.mammoth.convertToHtml({ arrayBuffer: buf });
         p.docxOrigHtml = res.value || ''; p.docxHtml = p.docxOrigHtml; p.type = 'docx';
-      } else if (item.fileType === 'image') {
+      } else if (isImg) {
         p.imgUrl = blob ? URL.createObjectURL(blob) : url; p.type = 'image';
       } else {
         const pdfjsLib = await loadPdfJsOnce();
-        const buf = blob ? await blob.arrayBuffer() : await (await fetch(url)).arrayBuffer();
+        const buf = await loadBytes();
         const bytes = new Uint8Array(buf);
         p.pdfBytes = bytes.slice();
         p.pdfDoc = await pdfjsLib.getDocument({ data: bytes }).promise;
