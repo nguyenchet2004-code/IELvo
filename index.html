@@ -18128,9 +18128,9 @@ service cloud.firestore {
         const localVal = safeGet(sKey, null);
         if (localVal === null) { clearKeyPendingSync(sKey); continue; }
         const snap = await _cloudDb.collection('lexi_ielts_mock').doc(docId).get();
-        const remoteVal = snap.exists ? decodeCloudDoc(snap.data()) : null;
+        const remoteVal = snap.exists ? await readCloudDoc(docId, snap.data()) : null;
         const merged = smartMergeCloudPayload(sKey, localVal, remoteVal);
-        await _cloudDb.collection('lexi_ielts_mock').doc(docId).set(encodeCloudDoc(merged));
+        await writeCloudDoc(docId, merged);
         _cloudPulling = true;
         localStorage.setItem(sKey, JSON.stringify(merged));
         _cloudPulling = false;
@@ -18155,16 +18155,18 @@ service cloud.firestore {
     const reverseMap = {};
     for (const [sKey, docId] of Object.entries(CLOUD_SYNC_KEY_MAP)) reverseMap[docId] = sKey;
     try {
-      _cloudUnsubscribe = _cloudDb.collection('lexi_ielts_mock').onSnapshot(snap => {
+      _cloudUnsubscribe = _cloudDb.collection('lexi_ielts_mock').onSnapshot(async snap => {
         const pendingKeys = safeGet(STORAGE_KEYS.PENDING_SYNC_KEYS, []);
+        const allDocsMap = new Map();
+        snap.forEach(d => allDocsMap.set(d.id, d.data()));
         let changed = false;
         _cloudPulling = true;
-        snap.docChanges().forEach(chg => {
-          if (chg.type !== 'added' && chg.type !== 'modified') return;
+        for (const chg of snap.docChanges()) {
+          if (chg.type !== 'added' && chg.type !== 'modified') continue;
+          if (chg.doc.id.includes('__chunk_')) continue;
           const sKey = reverseMap[chg.doc.id];
-          if (!sKey || (Array.isArray(pendingKeys) && pendingKeys.includes(sKey))) return;
-          const data = chg.doc.data();
-          const decoded = decodeCloudDoc(data);
+          if (!sKey || (Array.isArray(pendingKeys) && pendingKeys.includes(sKey))) continue;
+          const decoded = await readCloudDoc(chg.doc.id, chg.doc.data(), allDocsMap);
           if (decoded !== undefined) {
             const incoming = JSON.stringify(decoded);
             if (localStorage.getItem(sKey) !== incoming) {
@@ -18172,7 +18174,7 @@ service cloud.firestore {
               changed = true;
             }
           }
-        });
+        }
         _cloudPulling = false;
         if (changed) {
           state.users = safeGet(STORAGE_KEYS.USERS, state.users);
@@ -18201,12 +18203,7 @@ service cloud.firestore {
     _cloudPushTimers[docId] = setTimeout(async () => {
       try {
         setCloudStatusUI('syncing', 'Đang tự động lưu lên Cloud...');
-        const payloadStr = JSON.stringify(value);
-        if (payloadStr.length > 920000) {
-          showToast(`Cảnh báo: mục "${docId}" gần chạm giới hạn 1MB của Firestore.`, 'info');
-          return;
-        }
-        await _cloudDb.collection('lexi_ielts_mock').doc(docId).set(encodeCloudDoc(value));
+        await writeCloudDoc(docId, value);
         clearKeyPendingSync(storageKey);
         const cfg = getCloudConfig();
         const r2Tag = isR2Configured() ? ' + Cloudflare R2' : ' (chưa gắn R2)';
@@ -18217,17 +18214,73 @@ service cloud.firestore {
     }, 450);
   }
 
-  function encodeCloudDoc(val, by) {
-    return {
-      payloadJson: JSON.stringify(val),
-      format: 'json_v1',
-      updatedAt: Date.now(),
-      updatedBy: by || (state.currentUser ? state.currentUser.username : 'system')
-    };
+  function splitStringByUtf8Bytes(str, maxBytes = 680000) {
+    const enc = new TextEncoder();
+    if (enc.encode(str).length <= maxBytes) return [str];
+    const chunks = [];
+    // Conservative char step (max 3 bytes per BMP char -> 220k chars <= 660KB UTF-8)
+    const charStep = Math.max(50000, Math.floor(maxBytes / 3));
+    for (let i = 0; i < str.length; i += charStep) {
+      chunks.push(str.slice(i, i + charStep));
+    }
+    return chunks;
   }
 
-  function decodeCloudDoc(data) {
+  async function writeCloudDoc(docId, val, by) {
+    const jsonStr = JSON.stringify(val);
+    const updatedAt = Date.now();
+    const updatedBy = by || (state.currentUser ? state.currentUser.username : 'system');
+    const chunks = splitStringByUtf8Bytes(jsonStr, 680000);
+    if (chunks.length === 1) {
+      await _cloudDb.collection('lexi_ielts_mock').doc(docId).set({
+        payloadJson: chunks[0],
+        format: 'json_v1',
+        chunked: false,
+        chunkCount: 0,
+        updatedAt,
+        updatedBy
+      });
+      return;
+    }
+    // Write all chunks first, then update parent manifest atomically
+    await Promise.all(chunks.map((chunkData, idx) =>
+      _cloudDb.collection('lexi_ielts_mock').doc(`${docId}__chunk_${idx}`).set({
+        chunkData,
+        chunkIndex: idx,
+        parentDoc: docId,
+        updatedAt
+      })
+    ));
+    await _cloudDb.collection('lexi_ielts_mock').doc(docId).set({
+      format: 'chunked_v1',
+      chunked: true,
+      chunkCount: chunks.length,
+      updatedAt,
+      updatedBy
+    });
+  }
+
+  async function readCloudDoc(docId, data, allDocsMap = null) {
     if (!data) return undefined;
+    if (data.format === 'chunked_v1' && data.chunkCount > 0) {
+      const parts = new Array(data.chunkCount);
+      const missing = [];
+      for (let i = 0; i < data.chunkCount; i++) {
+        const cid = `${docId}__chunk_${i}`;
+        if (allDocsMap && allDocsMap.has(cid)) {
+          parts[i] = allDocsMap.get(cid)?.chunkData || '';
+        } else {
+          missing.push(i);
+        }
+      }
+      if (missing.length && _cloudDb) {
+        const snaps = await Promise.all(missing.map(i => _cloudDb.collection('lexi_ielts_mock').doc(`${docId}__chunk_${i}`).get()));
+        snaps.forEach((s, idx) => {
+          parts[missing[idx]] = s.exists ? (s.data()?.chunkData || '') : '';
+        });
+      }
+      try { return JSON.parse(parts.join('')); } catch (e) { return undefined; }
+    }
     if (typeof data.payloadJson === 'string') {
       try { return JSON.parse(data.payloadJson); } catch (e) { return undefined; }
     }
@@ -18245,7 +18298,7 @@ service cloud.firestore {
       for (const [storageKey, docId] of Object.entries(CLOUD_SYNC_KEY_MAP)) {
         const val = safeGet(storageKey, null);
         if (val === null) continue;
-        await _cloudDb.collection('lexi_ielts_mock').doc(docId).set(encodeCloudDoc(val, state.currentUser ? state.currentUser.username : 'manager'));
+        await writeCloudDoc(docId, val, state.currentUser ? state.currentUser.username : 'manager');
         pushed++;
       }
       const cfg = getCloudConfig();
@@ -18270,15 +18323,18 @@ service cloud.firestore {
       const snap = await _cloudDb.collection('lexi_ielts_mock').get();
       const reverseMap = {};
       for (const [sKey, docId] of Object.entries(CLOUD_SYNC_KEY_MAP)) reverseMap[docId] = sKey;
-      snap.forEach(doc => {
-        const sKey = reverseMap[doc.id];
-        const data = doc.data();
-        const decoded = decodeCloudDoc(data);
-        if (sKey && decoded !== undefined) {
+      const allDocsMap = new Map();
+      snap.forEach(d => allDocsMap.set(d.id, d.data()));
+      for (const [docId, data] of allDocsMap.entries()) {
+        if (docId.includes('__chunk_')) continue;
+        const sKey = reverseMap[docId];
+        if (!sKey) continue;
+        const decoded = await readCloudDoc(docId, data, allDocsMap);
+        if (decoded !== undefined) {
           localStorage.setItem(sKey, JSON.stringify(decoded));
           updatedCount++;
         }
-      });
+      }
       if (updatedCount > 0) {
         state.users = safeGet(STORAGE_KEYS.USERS, state.users);
     if (state.currentUser) {
